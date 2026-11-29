@@ -5,7 +5,7 @@
 //  - Pages: network first; the last good copy of the app opens if the network is down.
 //  - /assets/* (Vite files with a hash in the name, never change): cache first.
 // Every deploy to main is picked up on the next open because pages always try the network first.
-const VERSION = "itaos-v2";
+const VERSION = "itaos-v3";
 const SHELL = "/app";
 
 self.addEventListener("install", (event) => {
