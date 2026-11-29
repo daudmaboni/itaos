@@ -35,6 +35,8 @@ const OBJECTIONS = ["price", "think", "money", "trust", "delivery"];
 const TEMPS = ["hot", "warm", "cold"];
 const BLOCKERS = ["price", "think", "money", "trust", "delivery", "business_slow", "none"];
 const PARTIES = ["customer", "delivery", "supplier", "staff", "personal", "other"];
+// "Call them" (0090): buying signals Kito notes on a hot, unsold chat. Rules in call_candidates decide who to call.
+export const CALL_SIGNALS = ["asked_payment", "asked_delivery", "gave_location", "bargained", "bigger_package", "promised_pay", "wants_call", "has_doubts"];
 const TAGS = ["buyer", "repeat_buyer", "price_sensitive", "needs_trust", "far_location", "pays_on_delivery", "slow_decider", "not_serious"];
 
 /** Remove phone numbers, payment codes and emails before a chat leaves our database. */
@@ -118,10 +120,11 @@ function rulesBody(lang: string, currency: string, paidTexts: string[] = []) {
 - party: who MTEJA really is to the business. "customer" = buys or might buy the products for themselves or someone else (most chats). "delivery" = a bodaboda rider, bus or parcel agent, courier or dispatcher who carries orders — money talk is about fares or customers' payments, not buying. "supplier" = sells goods, packaging or services TO the business. "staff" = works for the business (seller, agent, assistant). "personal" = family or a friend talking about non-business matters. "other" = clearly not a buyer for another reason (wrong number, another business, spam). If unsure, "customer".
 - evidence: up to 3 short quotes (max 120 characters each) copied exactly from the chat that support the outcome and label. Never paraphrase; if nothing supports it, return [].
 - promise: the customer's LATEST commitment or request about a future time that has NOT happened yet, or null. Kinds: "pay" (will pay or send money: "nitalipa kesho", "nitatuma Ijumaa", "nikipata mshahara nitachukua"), "call" (wants to be called or will call: "nipigie saa kumi", "nitakupigia jioni"), "collect" (will come by, collect or receive at a time: "nitapita Jumamosi", "nikifika Dar"), "come_back" (will decide or return later: "nitarudi wiki ijayo", "ngoja mwisho wa mwezi", "nipe muda nifikirie"), "other". Short forms count too: a bare "Nipigie", "tutawasiliana kesho", "nitakucheki kesho", "baadae nitakupigia", or a one-word answer like "Ijumaa" / "kesho" to the business asking when. A chat that went quiet or looks "lost" still has its promise: an unkept promise is exactly what the owner must follow up. Use null only when: there is no such statement; the customer already did it later in the chat (paid, came, called, or the business already called them back); the outcome is "sold"; the customer later clearly said no; it is only a question or a "what if"; or only the BUSINESS made the promise. quote: the customer's exact words containing the promise (max 120 characters, copied, not paraphrased). when_text: the time words as said ("kesho", "Ijumaa", "saa kumi jioni", "mshahara"), or "" if none. due_date: the business-time date "YYYY-MM-DD" it points to, worked out from the date of the day line above THAT message (not from today): "kesho" = next day, "keshokutwa" = in 2 days, a weekday = the next such day (Jumatatu = Monday, Jumanne = Tuesday, Jumatano = Wednesday, Alhamisi = Thursday, Ijumaa = Friday, Jumamosi = Saturday, Jumapili or "juma pili" = Sunday; check the weekday against the day line), "wiki ijayo" = 7 days later, "mwisho wa mwezi" = last day of that month, a day of the month ("tarehe 3", "tar 3", "tr 15", "the 3rd") = the next date with that day number on or after the day line (if that day already passed this month, it is next month; "tar 3" said on 22 Nov = 3 Dec), never "in 3 days". null when no day can be known ("nikipata mshahara", "baadae", "soon", "nikifika Dar"). due_time: "HH:MM" 24-hour business time, or null. Swahili time counts from 6 o'clock: saa moja = 07:00 (or 19:00 usiku), saa mbili = 08:00/20:00, saa tatu = 09:00/21:00, saa nne = 10:00, saa tano = 11:00, saa sita = 12:00, saa saba = 13:00, saa nane = 14:00, saa tisa = 15:00, saa kumi = 16:00, saa kumi na moja = 17:00, saa kumi na mbili = 18:00; asubuhi/mchana/jioni/usiku decides am or pm. English times ("4pm") are as written. "jioni" alone = 17:00, "asubuhi" alone = 09:00, "mchana" alone = 13:00.
+- call: only when the outcome is NOT "sold" and temperature is "hot"; otherwise null. signals: which of these the CUSTOMER clearly did (not the business): "asked_payment" (asked how or where to pay, or for the payment number), "asked_delivery" (asked about delivery to their place or how to get the goods), "gave_location" (said where they are so it can be sent), "bargained", "bigger_package" (asked about a bigger package or more than one), "promised_pay" (said they will pay or send the money and have not yet), "wants_call" (asked to be called, or for a number to call), "has_doubts" (asked if it is original, if it really works, about side effects, or doubted the business). quote: the customer's exact words for the strongest signal (max 120 characters, copied, not paraphrased). opening: ONE short friendly sentence the business can say when the customer picks up, in the customer's language, picking up from what the customer asked (for example "Habari, nakupigia kuhusu swali lako la malipo na delivery ya Mwanza."). No prices, promises or product claims that are not already in the chat. If the customer gave none of the signals, call is null.
 
 Rules: describe only what the chat says. Do not judge whether the product works or make any health claim. Do not infer religion, health conditions, ethnicity or other sensitive personal details; they are not labels.
 
-Return only JSON: {"party":"customer","outcome":"","label":"","amount":null,"objections":[],"tags":[],"temperature":"","blocker":"","summary":"","next":"","confidence":"","evidence":[],"promise":null}`;
+Return only JSON: {"party":"customer","outcome":"","label":"","amount":null,"objections":[],"tags":[],"temperature":"","blocker":"","summary":"","next":"","confidence":"","evidence":[],"promise":null,"call":null}`;
 }
 
 // Kito's instructions in two parts, so the long fixed part can be cached by the AI provider (cache reads
@@ -187,8 +190,17 @@ const TOOL = {
         },
         required: ["kind", "quote", "when_text", "due_date", "due_time"],
       },
+      call: {
+        type: ["object", "null"],
+        properties: {
+          signals: { type: "array", items: { type: "string", enum: CALL_SIGNALS } },
+          quote: { type: "string" },
+          opening: { type: "string" },
+        },
+        required: ["signals", "quote", "opening"],
+      },
     },
-    required: ["party", "outcome", "label", "amount", "objections", "tags", "temperature", "blocker", "summary", "next", "confidence", "promise"],
+    required: ["party", "outcome", "label", "amount", "objections", "tags", "temperature", "blocker", "summary", "next", "confidence", "promise", "call"],
   },
 };
 
@@ -317,6 +329,23 @@ async function draftReply(db: ReturnType<typeof admin>, ws: string, conversation
   return { chat_lang, text: chat_lang === "en" ? draft_en : draft_sw, draft_sw, draft_en, why: str(out.why, 300), grounded_on: arr(out.grounded_on), missing: arr(out.missing), profile_used: !!profile, model: MODEL };
 }
 
+/** "Call them" fields from one Kito read. Only a hot, unsold customer chat keeps signals; the promise Kito found
+ *  fills in what it plainly shows (a promise to pay, a request to be called). Exported for tests. */
+export function callFields(r: any) {
+  const hot = r?.temperature === "hot" && r?.outcome !== "sold" && (!r?.party || r.party === "customer");
+  if (!hot) return { kito_call_signals: [] as string[], kito_call_quote: null, kito_call_opening: null };
+  const sig = new Set<string>(pick(r.call?.signals, CALL_SIGNALS));
+  if (r.promise?.kind === "pay") sig.add("promised_pay");
+  if (r.promise?.kind === "call") sig.add("wants_call");
+  const quote = String(r.call?.quote ?? r.promise?.quote ?? "").trim();
+  const opening = String(r.call?.opening ?? "").trim();
+  return {
+    kito_call_signals: CALL_SIGNALS.filter((s) => sig.has(s)),
+    kito_call_quote: sig.size && quote ? redact(quote).slice(0, 160) : null,
+    kito_call_opening: sig.size && opening ? redact(opening).slice(0, 240) : null,
+  };
+}
+
 type WsInfo = { language: string; currency: string; paid: string[]; delivered: string[]; tz: string };
 
 /**
@@ -442,7 +471,7 @@ Deno.serve(async (req) => {
         const { data: msgs } = await db.from("messages").select("id,direction,sent_at,body,type").eq("conversation_id", id).lt("sent_at", cut).order("sent_at");
         if (!msgs?.length) return { id, error: "no messages before cut" };
         const r = await ask(buildPrompt(transcript(msgs, info.tz), msgs[msgs.length - 1].sent_at, info.language, info.currency, info.paid, info.tz, Date.parse(cut)), c.workspace_id);
-        return { id, cut, n: msgs.length, outcome: r.outcome, temperature: r.temperature, label: r.label, blocker: r.blocker, party: r.party, confidence: r.confidence };
+        return { id, cut, n: msgs.length, outcome: r.outcome, temperature: r.temperature, label: r.label, blocker: r.blocker, party: r.party, confidence: r.confidence, call: callFields(r).kito_call_signals };
       } catch (e) { return { id, error: String((e as Error).message).slice(0, 200) }; }
     }));
     return json({ results });
@@ -630,7 +659,9 @@ Deno.serve(async (req) => {
       }
       // Guard: a chat with a message in the last 2 days isn't "lost" unless the customer turned it down (cold).
       if (r.outcome === "lost" && Date.now() - Date.parse(c.last_message_at) < 48 * 3600e3 && r.temperature !== "cold") r.outcome = "open";
+      const call = callFields(r);
       const { error: e2 } = await db.from("conversations").update({
+        ...call,
         kito_outcome: ["sold", "lost", "open"].includes(r.outcome) ? r.outcome : null,
         kito_label: LABELS.includes(r.label) ? r.label : null,
         kito_amount: amount,

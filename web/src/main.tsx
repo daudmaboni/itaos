@@ -11,6 +11,7 @@ import "./chat-wa.css";
 import "./auth.css";
 import "./guards.css";   // Fake payment guard, Why people didn't buy, Staff leak guard
 import "./products.css"; // My products (main stylesheet, so the page is never shown unstyled)
+import "./calls.css";    // Call them cards
 import "./island.css";   // always in the main stylesheet, loaded last so nothing out-ranks the pop-up
 import "./compact.css";  // tighter cards on phones; after the others so it wins
 import "./soft.css";

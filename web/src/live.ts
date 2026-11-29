@@ -9,7 +9,7 @@
 import { useEffect, useRef } from "react";
 import { onLive } from "./realtime";
 
-const TABLES = ["conversations", "orders", "follow_up_tasks", "products"] as const;
+const TABLES = ["conversations", "orders", "follow_up_tasks", "products", "call_activity"] as const;
 const GAP = 4000;
 const POLL = 60_000;
 

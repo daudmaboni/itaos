@@ -1,0 +1,16 @@
+/* "Call them" cards (Actions → Call them, and on Today). */
+.call-card .call-why { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.call-card .call-why li { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, #E2552B 10%, transparent); color: var(--ink); }
+.call-card .call-why li.muted { background: var(--raised); color: var(--muted); }
+.call-card .call-quote { margin: 0; font-size: 13.5px; font-style: italic; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.call-card .call-late { margin: 0; }
+.call-card .call-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.call-card .call-out { display: grid; gap: 8px; }
+.call-card .call-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.call-card .call-o { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13.5px var(--font); }
+.call-card .call-o.good { border-color: var(--good); color: var(--good); }
+.call-card .call-o.bad { color: var(--bad); }
+.call-card .call-o:disabled { opacity: .5; }
+.call-card .call-cb { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.call-card .call-cb input { min-height: 40px; font-size: 16px; }
+.today-why.call { color: #E2552B; }

@@ -21,6 +21,7 @@ import { quietAfterPrice } from "./afterPrice";
 import { PayCheckCard } from "./PaymentGuard";
 import type { PayItem, PayRes } from "./guards";
 import { useLive } from "./live";
+import { useCalls, CallCard } from "./CallThem";
 
 const DAY = 864e5;
 
@@ -46,10 +47,11 @@ export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, edi
     return () => { live = false; };
   }, [ws.id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const quiet = useMemo(() => quietAfterPrice(rows, tasks), [rows, tasks]);
+  const { rows: calls, reload: reloadCalls } = useCalls(ws, tick);
   const items = useMemo(() => mergeToday({
-    queue, promises, quiet, bucket: dueBucket, payments: pays,
+    queue, promises, quiet, bucket: dueBucket, payments: pays, calls: calls ?? [],
     reorders: (reorders ?? []).filter((x) => x.state === "todo" && !hiddenReorder.has(x.conversation_id)),
-  }), [queue, promises, quiet, reorders, hiddenReorder, pays]);
+  }), [queue, promises, quiet, reorders, hiddenReorder, pays, calls]);
 
   // Phone numbers for "Open in WhatsApp" on the after-price cards.
   const [phones, setPhones] = useState<Record<string, string>>({});
@@ -80,7 +82,7 @@ export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, edi
   const label: Record<Item["kind"], string> = {
     reply: T("Waiting for your reply", "Anasubiri jibu lako"), promise: T("Promise", "Ahadi"),
     after_price: T("Quiet after the price", "Kimya baada ya bei"), reorder: T("Due to buy again", "Wakati wa kununua tena"),
-    payment: T("Check this payment", "Kagua malipo haya"),
+    payment: T("Check this payment", "Kagua malipo haya"), call: T("Call them", "Mpigie simu"),
   };
   const refresh = async () => { setTick((x) => x + 1); await onChange(); };
 
@@ -108,6 +110,7 @@ export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, edi
               {i.kind === "promise" && <PromiseCard t={i.t} r={rows.find((x) => x.id === i.t.conversation_id)} ws={ws} editor={editor} onChange={refresh} />}
               {i.kind === "after_price" && <QuietCard r={i.r} quietDays={Math.max(1, Math.floor(i.quietFor / DAY))} phone={phoneOf(phones[i.r.contact_id])} ws={ws} editor={editor} T={T} onDone={refresh} />}
               {i.kind === "reorder" && <ReorderCard r={i.x} ws={ws} editor={editor} T={T} onDone={() => { void refresh(); }} />}
+              {i.kind === "call" && <CallCard r={i.c} ws={ws} editor={editor} T={T} onDone={() => { reloadCalls(); void refresh(); }} />}
               {i.kind === "payment" && <PayCheckCard it={i.p} ws={ws} editor={editor} onDone={() => { void refresh(); }} />}
             </div>
           ))}</div>}

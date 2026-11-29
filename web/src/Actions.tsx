@@ -16,6 +16,7 @@ import { avaText, DoneRow } from "./ActionBits";
 import { useKept, kept, put } from "./keep";
 import { TodayList, QueueCard } from "./Today";
 import { useLive } from "./live";
+import { CallList, useCalls } from "./CallThem";
 
 type Member = { user_id: string; role: string; email: string };
 type Hidden = { after_price: string[]; promise: string[]; reorder: string[] };
@@ -40,8 +41,10 @@ export default function Actions({ ws }: { ws: Workspace }) {
   const [err, setErr] = useState("");
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
-  const [tab, setTab] = useState<"today" | "attention" | "promises" | "after_price" | "reorders" | "queue" | "tasks" | "done">(() => (location.hash.startsWith("#attention") || location.hash.includes("tab=attention") ? "attention" : location.hash.includes("tab=queue") ? "queue" : location.hash.includes("tab=reorders") ? "reorders" : location.hash.includes("tab=after_price") ? "after_price" : location.hash.includes("tab=promises") ? "promises" : "today"));
+  const [tab, setTab] = useState<"today" | "calls" | "attention" | "promises" | "after_price" | "reorders" | "queue" | "tasks" | "done">(() => (location.hash.startsWith("#attention") || location.hash.includes("tab=attention") ? "attention" : location.hash.includes("tab=queue") ? "queue" : location.hash.includes("tab=calls") ? "calls" : location.hash.includes("tab=reorders") ? "reorders" : location.hash.includes("tab=after_price") ? "after_price" : location.hash.includes("tab=promises") ? "promises" : "today"));
   const [reorderCount, setReorderCount] = useKept<number | null>(K + ":reorders", null);
+  const { rows: callRows } = useCalls(ws, tick);
+  const callCount = callRows?.length ?? 0;
   useEffect(() => {
     supabase.rpc("reorder_candidates", { p_ws: ws.id }).then(({ data }) => {
       const out = new Set(hidden.reorder);
@@ -138,6 +141,7 @@ export default function Actions({ ws }: { ws: Workspace }) {
         </div>
         <div className="seg act-tabs" role="group" aria-label="View">
           <button className={tab === "today" ? "on" : ""} onClick={() => setTab("today")}>{T("Today", "Leo")}</button>
+          <button className={tab === "calls" ? "on" : ""} onClick={() => setTab("calls")}>{T("Call them", "Wapigie")}{callCount ? <em>{callCount}</em> : null}</button>
           <button className={tab === "attention" ? "on" : ""} onClick={() => setTab("attention")}>{T("Payments & deliveries", "Malipo na usafirishaji")}</button>
           <button className={tab === "promises" ? "on" : ""} onClick={() => setTab("promises")}>{T("Promises", "Ahadi")}{promiseCount ? <em>{promiseCount}</em> : null}</button>
           <button className={tab === "after_price" ? "on" : ""} onClick={() => setTab("after_price")}>{T("After price", "Baada ya bei")}{quietCount ? <em>{quietCount}</em> : null}</button>
@@ -151,6 +155,7 @@ export default function Actions({ ws }: { ws: Workspace }) {
       {!editor && <p className="small muted">{T("You have a viewer role: you can see the queue but not change tasks.", "Una nafasi ya kutazama tu: unaweza kuona foleni lakini si kubadilisha kazi.")}</p>}
 
       {tab === "attention" && <Attention ws={ws} embedded />}
+      {tab === "calls" && <CallList ws={ws} editor={editor} />}
       {tab === "today" && <TodayList ws={ws} rows={rowsAP} tasks={tasks} promises={promises} queue={queue} hiddenReorder={hideReorder} editor={editor} onChange={refresh} onTake={createTask} />}
       {tab === "promises" && <PromiseList tasks={tasksShown} rows={rows} ws={ws} editor={editor} onChange={refresh} />}
       {tab === "after_price" && <AfterPriceList rows={rowsAP} tasks={tasks} ws={ws} editor={editor} onChange={refresh} />}

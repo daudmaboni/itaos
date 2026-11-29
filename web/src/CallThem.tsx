@@ -1,0 +1,151 @@
+// "Call them" (29 Nov 2026): hot customers a phone call could close now. Kito notes the buying signals; the
+// database decides who shows up (call_candidates, migration 0090). Calling is manual: the Call button opens the
+// phone's dialer. Tapping it never counts as a call; only the result the owner taps afterwards is recorded.
+import { useEffect, useState } from "react";
+import { supabase, Workspace, ago } from "./lib";
+import { errText } from "./errText";
+import { avaText } from "./ActionBits";
+import { useKept } from "./keep";
+import { useLive } from "./live";
+import { type CallRow, type Outcome, SIGNAL_TEXT, orderedSignals, rankCalls, lateHour, telOf, defaultCallback } from "./calls";
+export type { CallRow } from "./calls";
+
+type TFn = (en: string, sw: string) => string;
+
+/** The ranked "Call them" list for a business; reloads by itself when chats or calls change. */
+export function useCalls(ws: Workspace, bump = 0): { rows: CallRow[] | null; err: string; reload: () => void } {
+  const [rows, setRows] = useKept<CallRow[] | null>("calls:" + ws.id, null);
+  const [err, setErr] = useState("");
+  const [tick, setTick] = useState(0);
+  useLive(ws.id, () => setTick((t) => t + 1));
+  useEffect(() => {
+    let live = true;
+    supabase.rpc("call_candidates", { p_ws: ws.id }).then(({ data, error }) => {
+      if (!live) return;
+      // An older database without 0090: show nobody rather than an error on Today.
+      if (error) { setErr(/function .* does not exist|schema cache|could not find/i.test(error.message) ? "" : errText(error)); setRows((r) => r ?? []); }
+      else { setErr(""); setRows(rankCalls((data as CallRow[]) ?? [])); }
+    });
+    return () => { live = false; };
+  }, [ws.id, tick, bump]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { rows, err, reload: () => setTick((t) => t + 1) };
+}
+
+/** Actions → Call them. */
+export function CallList({ ws, editor, onCount }: { ws: Workspace; editor: boolean; onCount?: (n: number) => void }) {
+  const T: TFn = (en, sw) => (ws.language === "sw" ? sw : en);
+  const { rows, err, reload } = useCalls(ws);
+  useEffect(() => { if (rows) onCount?.(rows.length); }, [rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!rows && !err) return <div className="skeleton" style={{ minHeight: 200 }} aria-busy="true" />;
+  return (
+    <section className="card flat">
+      <div><h2>{T("Call them", "Wapigie simu")} ({rows?.length ?? 0})</h2>
+        <span className="small muted">{T("Hot customers who showed they want to buy, then went quiet. One call could close it.", "Wateja wa moto walioonyesha wanataka kununua, kisha wakanyamaza. Simu moja inaweza kumaliza.")}</span></div>
+      {err && <p className="err">{err}</p>}
+      {!rows?.length
+        ? <div className="empty">{T("Nobody to call right now. Hot customers who go quiet show up here by themselves.", "Hakuna wa kumpigia sasa. Wateja wa moto wakinyamaza wanaonekana hapa wenyewe.")}</div>
+        : <div className="pgrid">{rows.map((r) => <CallCard key={r.conversation_id} r={r} ws={ws} editor={editor} T={T} onDone={reload} />)}</div>}
+    </section>
+  );
+}
+
+const OUTCOMES: { k: Outcome; en: string; sw: string; tone?: "good" | "bad" }[] = [
+  { k: "sold", en: "Sold", sw: "Amenunua", tone: "good" },
+  { k: "talked", en: "Talked, not yet", sw: "Tumeongea, bado" },
+  { k: "callback", en: "Call back later", sw: "Nimpigie baadaye" },
+  { k: "no_answer", en: "No answer", sw: "Hakupokea" },
+  { k: "not_interested", en: "Not interested", sw: "Hataki", tone: "bad" },
+  { k: "wrong_number", en: "Wrong number", sw: "Namba si sahihi", tone: "bad" },
+];
+
+const localInput = (d: Date) => { const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+export function CallCard({ r, ws, editor, T, onDone }: { r: CallRow; ws: Workspace; editor: boolean; T: TFn; onDone?: () => void | Promise<void> }) {
+  const name = r.contact_name ?? T("Customer", "Mteja");
+  const tel = telOf(r.phone);
+  const sigs = orderedSignals(r.signals);
+  const late = lateHour(Date.now(), ws.timezone || "Africa/Dar_es_Salaam");
+  const [asking, setAsking] = useState(false);      // "How did it go?" open
+  const [cbAt, setCbAt] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Outcome | null>(null);
+  const [err, setErr] = useState("");
+
+  async function record(outcome: Outcome, callbackAt?: string) {
+    setBusy(true); setErr("");
+    const { data: u } = await supabase.auth.getUser();
+    const { error } = await supabase.from("call_activity").insert({
+      workspace_id: ws.id, conversation_id: r.conversation_id, outcome, signals: r.signals ?? [],
+      callback_at: callbackAt ? new Date(callbackAt).toISOString() : null, created_by: u.user?.id,
+    });
+    setBusy(false);
+    if (error) { setErr(errText(error)); return; }
+    setDone(outcome);
+    if (outcome !== "sold") await onDone?.();
+  }
+
+  async function noCalls() {
+    setBusy(true);
+    const { error } = await supabase.rpc("set_no_calls", { p_contact: r.contact_id, p_value: true });
+    setBusy(false);
+    if (error) setErr(errText(error)); else await onDone?.();
+  }
+
+  if (done === "sold") return (
+    <div className="pcard pq call-card">
+      <p className="pc-sum"><b>{name}</b>: {T("great! Record the order in the chat so it counts as a sale.", "safi! Rekodi oda kwenye chat ili ihesabiwe kama mauzo.")}</p>
+      <div className="pc-row"><a className="pc-take" href={"#chats/ids=" + r.conversation_id}>{T("Record the order", "Rekodi oda")}</a>
+        <button className="linkish small" onClick={() => void onDone?.()}>{T("Later", "Baadaye")}</button></div>
+    </div>
+  );
+
+  return (
+    <div className="pcard pq call-card">
+      <div className="pc-head">
+        <span className="pc-ava" aria-hidden>{avaText(name)}</span>
+        <div className="pc-who">
+          <b title={name}>{name}</b>
+          <span className="small muted">
+            {r.state === "callback" && r.callback_at ? T("Callback due ", "Umpigie tena, ilipangwa ") + ago(r.callback_at)
+              : T("Quiet since ", "Kimya tangu ") + ago(r.last_in_at)}
+            {r.last_outcome === "no_answer" ? T(" · didn't answer last time", " · hakupokea mara iliyopita") : ""}
+          </span>
+        </div>
+        <span className={"chip " + (r.state === "callback" ? "" : "ok")}>{r.state === "callback" ? T("Callback", "Mpigie tena") : T("Call", "Piga")}</span>
+      </div>
+      {sigs.length > 0 && <ul className="call-why">{sigs.map((s) => <li key={s}>{T(...SIGNAL_TEXT[s])}</li>)}{r.voice && <li className="muted">{T("Sends voice notes: happy to talk", "Hutuma voice notes: yuko tayari kuongea")}</li>}</ul>}
+      {r.quote && <p className="call-quote">“{r.quote}”</p>}
+      {r.opening && <div className="pc-next"><b>{T("Say", "Sema")}</b><span>{r.opening}</span></div>}
+      {late && <p className="small muted call-late">{T("It's late. Best to call after 7am.", "Ni usiku. Bora umpigie baada ya saa moja asubuhi.")}</p>}
+      {err && <p className="err small">{err}</p>}
+      {editor && asking ? (
+        <div className="call-out">
+          <div className="draft-label">{T("How did it go?", "Imeendaje?")}</div>
+          {cbAt !== null ? (
+            <div className="call-cb">
+              <input type="datetime-local" value={cbAt} onChange={(e) => setCbAt(e.target.value)} />
+              <button className="pc-take" disabled={busy || !cbAt} onClick={() => void record("callback", cbAt)}>{T("Save", "Hifadhi")}</button>
+              <button className="linkish small" onClick={() => setCbAt(null)}>{T("Back", "Rudi")}</button>
+            </div>
+          ) : (
+            <div className="call-btns">{OUTCOMES.map((o) => (
+              <button key={o.k} className={"call-o" + (o.tone ? " " + o.tone : "")} disabled={busy}
+                onClick={() => (o.k === "callback" ? setCbAt(localInput(defaultCallback(Date.now(), ws.timezone || "Africa/Dar_es_Salaam"))) : void record(o.k))}>
+                {T(o.en, o.sw)}
+              </button>))}
+            </div>
+          )}
+          <button className="linkish small" onClick={() => { setAsking(false); setCbAt(null); }}>{T("Not now", "Si sasa")}</button>
+        </div>
+      ) : (
+        <div className="pc-row">
+          {tel ? <a className="pc-take call-btn" href={"tel:" + tel} onClick={() => setTimeout(() => setAsking(true), 600)}>{T("Call", "Piga simu")}</a>
+            : <span className="small muted">{T("No phone number", "Hakuna namba")}</span>}
+          {editor && <button className="linkish small" onClick={() => setAsking(true)}>{T("I called", "Nimempigia")}</button>}
+          <a className="pc-open small" href={"#chats/ids=" + r.conversation_id}>{T("Open chat", "Fungua chat")} →</a>
+          {editor && <button className="linkish small muted" disabled={busy} onClick={() => void noCalls()} title={T("This customer asked not to be called", "Mteja huyu aliomba asipigiwe")}>{T("Don't call", "Usimpigie")}</button>}
+        </div>
+      )}
+    </div>
+  );
+}

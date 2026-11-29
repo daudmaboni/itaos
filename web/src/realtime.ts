@@ -8,8 +8,8 @@
 // The channel opens on the first listener and closes when the last one leaves.
 import { supabase } from "./lib";
 
-export type LiveTable = "conversations" | "orders" | "follow_up_tasks" | "products";
-const TABLES: LiveTable[] = ["conversations", "orders", "follow_up_tasks", "products"];
+export type LiveTable = "conversations" | "orders" | "follow_up_tasks" | "products" | "call_activity";
+const TABLES: LiveTable[] = ["conversations", "orders", "follow_up_tasks", "products", "call_activity"];
 
 type Payload = { table: LiveTable; eventType: string; new: any; old: any };
 type Cb = (p: Payload) => void;
