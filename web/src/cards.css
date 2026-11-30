@@ -1,0 +1,71 @@
+/* Follow-up cards that read top to bottom (30 Nov 2026): who → what they promised / why they're here →
+   ① Message them → ② What happened. One green button per card (Send in WhatsApp); every other button is quiet.
+   Used by Promises, After price and Reorders (.pcard.pc2). Loaded last so it wins over the older card styles. */
+
+.pcard.pc2 { gap: 14px; padding: 18px 18px 0; border: 1px solid var(--line); border-radius: 22px; }
+.pcard.pc2.overdue { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); box-shadow: inset 4px 0 0 var(--bad); }
+
+/* Head: name, number, one pill for when */
+.pc2 .pc-head { flex-wrap: nowrap; align-items: flex-start; }
+.pc2 .pc-who b { font-size: 16.5px; }
+.pc-due { flex: none; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--raised); color: var(--ink-2); border: 1px solid var(--line); }
+.pc-due.today { background: var(--good-soft); color: var(--good); border-color: transparent; }
+.pc-due.overdue { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.pc-due.new { background: var(--info-soft); color: var(--info); border-color: transparent; }
+
+/* Small grey labels that say what each part is */
+.pc-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pc-sum .pc-label { display: inline; margin-right: 6px; }
+
+/* What they promised: the headline of the card */
+.pc-promise { display: grid; gap: 5px; padding: 12px 14px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line); }
+.pc-what { font-size: 18px; font-weight: 750; line-height: 1.3; color: var(--ink); }
+.pc-what-when { font-weight: 600; color: var(--ink-2); }
+.pcard.pc2.overdue .pc-what-when { color: var(--bad); }
+.pc-said { display: block; font-size: 14.5px; line-height: 1.45; font-style: italic; color: var(--ink-2); quotes: "“" "”"; }
+.pc-meta { font-size: 12.5px; color: var(--muted); }
+.pc-meta:empty { display: none; }
+
+/* Kito's note + Open chat */
+.pc-context { display: grid; gap: 8px; }
+.pc2 .pc-sum, .pcard.pc2 > .pc-sum { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); -webkit-line-clamp: 3; }
+.pc-open-btn { justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink); font-size: 13.5px; font-weight: 600; text-decoration: none; background: transparent; }
+.pc-open-btn:hover { border-color: var(--ink-2); }
+
+/* The two steps */
+.pcard.pc2 .pc-foot.pc-steps { display: grid; gap: 0; padding: 0 18px; margin: 2px -18px 0; background: color-mix(in srgb, var(--raised) 60%, transparent); border-top: 1px solid var(--line); }
+.pc-step { display: grid; gap: 10px; padding: 16px 0; }
+.pc-step + .pc-step, .pc-steps > .pc-fields + .pc-step { border-top: 1px dashed var(--line-2); }
+.pc-steps > .pc-fields { padding-bottom: 14px; }
+.pc-step-h { display: flex; align-items: center; gap: 9px; }
+.pc-step-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--ink); color: var(--card); }
+.pc-step-h b { font-size: 15px; font-weight: 700; color: var(--ink); }
+.pc-step-hint { margin-left: auto; font-size: 12px; color: var(--muted); }
+.pc2 .pc-step textarea { min-height: 76px; border-radius: 14px; }
+
+/* Step 1 tools: small and quiet */
+.pc-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pcard.pc2 .pc-tools .pc-pick, .pcard.pc2 .pc-tools button { min-height: 36px; padding: 0 14px; font-size: 13.5px; background: transparent; border: 1px solid var(--line-2); color: var(--ink); box-shadow: none; }
+
+/* Step 1 send: the one green button */
+.pc2 .sendnow { display: grid; gap: 8px; }
+.pc2 .sendnow .watap { display: grid; gap: 6px; }
+.pcard.pc2 .wa-go { width: 100%; min-height: 48px; justify-content: center; border-radius: 14px; border: 0; background: #1f9d55; background-image: none; color: #fff; font-size: 15.5px; font-weight: 700; box-shadow: none; text-shadow: none; filter: none; }
+.pcard.pc2 .wa-go:hover:not(:disabled) { background: #198347; }
+.pcard.pc2 .sn-go { width: 100%; min-height: 40px; justify-content: center; background: transparent; border: 1px solid var(--line-2); color: var(--ink); box-shadow: none; }
+.pc2 .wa-wait { text-align: center; }
+
+/* Step 2 outcomes: equal, quiet buttons in a row */
+.pc-outcomes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.pcard.pc2 .pc-outcomes > .pc-pick, .pcard.pc2 .pc-outcomes > .pc-more > summary { width: 100%; min-height: 42px; justify-content: center; text-align: center; background: transparent; border: 1px solid var(--line-2); color: var(--ink); font-weight: 600; box-shadow: none; box-sizing: border-box; }
+.pcard.pc2 .pc-outcomes > .pc-paid { border-color: color-mix(in srgb, var(--good) 60%, transparent); color: var(--good); }
+.pc2 .pc-outcomes > .pc-more { margin: 0; flex: none; }
+.pc2 .pc-outcomes > .pc-more > summary { display: flex; align-items: center; }
+.pc2 .pc-outcomes .pc-more-menu { left: auto; right: 0; }
+
+@media (max-width: 899px) {
+  .pcard.pc2 { padding: 16px 14px 0; border-radius: 20px; }
+  .pcard.pc2 .pc-foot.pc-steps { padding: 0 14px; margin: 2px -14px 0; }
+  .pc-what { font-size: 17px; }
+  .pc2 .pc-chips { display: none; }
+}

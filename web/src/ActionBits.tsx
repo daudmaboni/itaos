@@ -20,3 +20,13 @@ export function DoneRow({ seed, name, sub, href, right, chips }: { seed: string;
     </div>
   );
 }
+
+/** A numbered step inside a follow-up card ("1 Message them", "2 What happened?"), so each part says what it is. */
+export function PcStep({ n, title, hint, children }: { n: number; title: string; hint?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="pc-step">
+      <div className="pc-step-h"><span className="pc-step-n" aria-hidden>{n}</span><b>{title}</b>{hint && <span className="pc-step-hint">{hint}</span>}</div>
+      {children}
+    </section>
+  );
+}

@@ -12,6 +12,7 @@ import { KitoLoader } from "./KitoLoader";
 import { SendNow } from "./SendNow";
 import { toLocalInput, fromLocalInput } from "./Orders";
 import { useBackLayer } from "./backStack";
+import { PcStep } from "./ActionBits";
 import { contactPhone, prettyPhone, waLink } from "./chatParts";
 import { openChat } from "./ChatOverlay";
 
@@ -67,6 +68,16 @@ export function dueBucket(t: Task, now = Date.now()): "overdue" | "today" | "upc
   if (!at) return "undated";
   const d = toLocalInput(at).slice(0, 10), today = eatDay(0, now);
   return d < today ? "overdue" : d === today ? "today" : "upcoming";
+}
+
+/** The due pill in plain words: "Overdue 2 days", "Today", "Tomorrow", "In 3 days", or the date further out. */
+function dueWords(at: string, bucket: string, T: (en: string, sw: string) => string) {
+  const days = Math.round((Date.parse(toLocalInput(at).slice(0, 10)) - Date.parse(eatDay(0))) / DAY);
+  if (bucket === "overdue") return days <= -2 ? T(`Overdue ${-days} days`, `Imepita siku ${-days}`) : T("Overdue", "Imepita");
+  if (days <= 0) return T("Today", "Leo");
+  if (days === 1) return T("Tomorrow", "Kesho");
+  if (days < 7) return T(`In ${days} days`, `Siku ${days}`);
+  return when(at);
 }
 
 /** Google Calendar "add event" link, filled in: no Google login on our side, the owner just presses Save.
@@ -156,33 +167,39 @@ export function PromiseCard({ t, r, ws, editor, onChange, focus, rec }: { t: Tas
   ];
   const dueDay = due.slice(0, 10);
   return (
-    <div ref={el} className={"pcard" + (proposed ? " proposed" : "") + (bucket === "overdue" && !proposed ? " overdue" : "") + (busy ? " busy" : "") + (focus ? " focus" : "")}>
+    <div ref={el} className={"pcard pc2" + (proposed ? " proposed" : "") + (bucket === "overdue" && !proposed ? " overdue" : "") + (busy ? " busy" : "") + (focus ? " focus" : "")}>
       <div className="pc-head">
         <span className="pc-ava" aria-hidden>{initials}</span>
         <div className="pc-who">
           <b title={name}>{name}</b>
           {phone && <span className="pc-phone small"><a href={"tel:+" + phone}>{prettyPhone(phone)}</a> · <a href={waLink(phone)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></span>}
-          <span className="small muted">{T("said", "alisema")} {ago(t.promise_at ?? t.created_at)}</span>
         </div>
-        <div className="pc-chips">
-          {!proposed && <span className="chip">{kindLabel(t.kind, sw)}</span>}
-          {!proposed && at && <span className={"chip " + (bucket === "overdue" ? "bad" : bucket === "today" ? "ok" : "")}>{bucket === "overdue" ? T("overdue · ", "imepita · ") : bucket === "today" ? T("today · ", "leo · ") : ""}{when(at)}</span>}
-          {t.result === "no_answer" && <span className="chip">{T("no answer last time", "hakupokea mara iliyopita")}</span>}
-          {t.result === "postponed" && <span className="chip">{T("postponed", "ameahirisha")}</span>}
-          {rec && rec.kept + rec.broken > 0 && <span className={"chip " + (rec.broken >= 2 && rec.broken > rec.kept ? "bad" : rec.kept > 0 && rec.broken === 0 ? "ok" : "")} title={T("This customer's promises in the last 90 days", "Ahadi za mteja huyu siku 90 zilizopita")}>{T(`kept ${rec.kept} · broke ${rec.broken}`, `ametimiza ${rec.kept} · amevunja ${rec.broken}`)}</span>}
-          {t.gentle && !proposed && <span className="chip ok" title={T("Waiting for money: a soft check-in, never a push to pay", "Anasubiri hela: kumjulia hali tu, si kumbana alipe")}>{T("soft check-in", "kumjulia hali")}</span>}
-          {proposed && t.asked_at && <span className="chip">{T("asked for a day ", "umemuuliza siku ")}{ago(t.asked_at)}</span>}
-        </div>
+        {/* One pill: when it's due. Everything else is said in words below. */}
+        {proposed ? <span className="pc-due new">{T("New", "Mpya")}</span>
+          : at ? <span className={"pc-due " + bucket}>{dueWords(at, bucket, T)}</span> : null}
       </div>
 
-      {t.promise_text && (
-        <div className="pc-quote">
-          <span>{t.promise_text}</span>
-          {t.when_text && <em className="pc-when">{t.when_text}</em>}
+      <div className="pc-promise">
+        <span className="pc-label">{proposed ? T("Kito found a promise", "Kito ameona ahadi") : T("They promised", "Ameahidi")}</span>
+        <b className="pc-what">{kindLabel(proposed ? kind : t.kind, sw)}{!proposed && at ? <span className="pc-what-when"> · {bucket === "overdue" ? T(`was due ${when(at)}`, `ilikuwa ${when(at)}`) : when(at)}</span> : null}</b>
+        {t.promise_text && <q className="pc-said">{t.promise_text}</q>}
+        <span className="pc-meta">
+          {[T(`said ${ago(t.promise_at ?? t.created_at)}`, `alisema ${ago(t.promise_at ?? t.created_at)}`),
+            t.when_text ? T(`"${t.when_text}"`, `"${t.when_text}"`) : "",
+            rec && rec.kept + rec.broken > 0 ? T(`kept ${rec.kept} · broke ${rec.broken} before`, `ametimiza ${rec.kept} · amevunja ${rec.broken}`) : "",
+            t.result === "no_answer" ? T("no answer last time", "hakupokea mara iliyopita") : "",
+            t.result === "postponed" ? T("postponed once", "aliahirisha") : "",
+            t.gentle && !proposed ? T("waiting for money: soft check-in only", "anasubiri hela: kumjulia hali tu") : "",
+            proposed && t.asked_at ? T(`you asked for a day ${ago(t.asked_at)}`, `umemuuliza siku ${ago(t.asked_at)}`) : "",
+          ].filter(Boolean).join(" · ")}
+        </span>
+      </div>
+      {(
+        <div className="pc-context">
+          {r?.kito_summary && <p className="pc-sum"><span className="pc-label">{T("Kito's note", "Kito anasema")}</span> {r.kito_summary}</p>}
+          <a className="pc-open-btn" href={"#chats/ids=" + t.conversation_id}>{T("Open chat", "Fungua chat")} →</a>
         </div>
       )}
-      {r?.kito_summary && <p className="pc-sum">{r.kito_summary}</p>}
-      <a className="pc-open small" href={"#chats/ids=" + t.conversation_id}>{T("Open chat", "Fungua chat")} →</a>
 
       {proposed ? (
         editor ? (
@@ -219,17 +236,18 @@ export function PromiseCard({ t, r, ws, editor, onChange, focus, rec }: { t: Tas
           </div>
         ) : null
       ) : (
-        <div className="pc-foot">
-          <div className="draft-label">{T("Draft — not sent", "Rasimu — haijatumwa")}</div>
+        <div className="pc-foot pc-steps">
+          <PcStep n={1} title={T("Message them", "Mtumie ujumbe")} hint={T("not sent yet", "bado haujatumwa")}>
           {t.gentle && <div className="small muted">{T("They're waiting for money. Check in on them, don't ask about paying — they'll come back when ready.", "Anasubiri hela. Mjulie hali tu, usimuulize kuhusu kulipa — atarudi akiwa tayari.")}</div>}
-          <textarea value={draft} disabled={!editor} onChange={(e) => setDraft(e.target.value)} placeholder={t.gentle ? T("A warm check-in, no talk of paying.", "Kumjulia hali kwa upole, bila kuongelea malipo.") : T("Ask Kito for a message that mentions their promise, or write your own.", "Muombe Kito ujumbe unaotaja ahadi yake, au andika wako.")} />
-          {editor && <div className="pc-picks">
+          <textarea value={draft} disabled={!editor} onChange={(e) => setDraft(e.target.value)} placeholder={t.gentle ? T("A warm check-in, no talk of paying.", "Kumjulia hali kwa upole, bila kuongelea malipo.") : T("Tap “Ask Kito to write it”, or type your own message.", "Gusa “Kito akuandikie”, au andika ujumbe wako.")} />
+          {editor && <div className="pc-tools">
             {t.gentle && <button className="pc-pick" onClick={() => setDraft(gentleText(r?.contact_name, sw))}>{T("Soft check-in message", "Ujumbe wa kumjulia hali")}</button>}
-            <button className="pc-pick" disabled={writing} onClick={askKito}>{writing ? <><KitoLoader size="sm" />{T("Kito is writing…", "Kito anaandika…")}</> : T("Ask Kito for a draft", "Muombe Kito rasimu")}</button>
+            <button className="pc-pick" disabled={writing} onClick={askKito}>{writing ? <><KitoLoader size="sm" />{T("Kito is writing…", "Kito anaandika…")}</> : draft ? T("Write it again", "Andika upya") : T("Ask Kito to write it", "Kito akuandikie")}</button>
             <CopyBtn text={draft} T={T} />
-            <SendNow ws={ws} conversationId={t.conversation_id} purpose="promise" draft={draft} name={r?.contact_name} T={T}
-              onSent={(txt) => patch("called", { status: "done", result: "called", draft: txt }, T("Sent from your WhatsApp number.", "Imetumwa kutoka namba yako ya WhatsApp."))} />
           </div>}
+          {editor && <SendNow ws={ws} conversationId={t.conversation_id} purpose="promise" draft={draft} name={r?.contact_name} T={T}
+              onSent={(txt) => patch("called", { status: "done", result: "called", draft: txt }, T("Sent from your WhatsApp number.", "Imetumwa kutoka namba yako ya WhatsApp."))} />}
+          </PcStep>
           {moving && editor && (
             <div className="pc-fields">
               <input className="pc-date" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
@@ -238,7 +256,10 @@ export function PromiseCard({ t, r, ws, editor, onChange, focus, rec }: { t: Tas
           )}
           {editor && (
             // Two outcomes up front; the rarer ones sit under "More" so the card stays calm.
-            <div className="pc-acts pc-acts2">
+            <PcStep n={2} title={T("What happened?", "Imekuwaje?")}>
+            <div className="pc-outcomes">
+              <button className="pc-pick pc-paid" disabled={busy} onClick={() => { patch("paid", { status: "done", result: "paid" }); openChat(t.conversation_id, { confirm: true }); }} title={T("Opens the chat so you can record the sale", "Inafungua chat ili urekodi mauzo")}>{spin("paid")}{T("Paid ✓", "Amelipa ✓")}</button>
+              <button className="pc-pick" disabled={busy} onClick={() => patch("called", { status: "done", result: "called" })}>{spin("called")}{T("Talked to them", "Nimeongea naye")}</button>
               <details className="pc-more">
                 <summary className="pc-pick">{T("More", "Zaidi")}</summary>
                 <div className="pc-more-menu">
@@ -256,9 +277,8 @@ export function PromiseCard({ t, r, ws, editor, onChange, focus, rec }: { t: Tas
                 </a>}
                 </div>
               </details>
-              <button className="pc-pick" disabled={busy} onClick={() => patch("called", { status: "done", result: "called" })}>{spin("called")}{T("Talked to them", "Nimeongea naye")}</button>
-              <button className="primary" disabled={busy} onClick={() => { patch("paid", { status: "done", result: "paid" }); openChat(t.conversation_id, { confirm: true }); }} title={T("Opens the chat so you can record the sale", "Inafungua chat ili urekodi mauzo")}>{spin("paid")}{T("Paid → record sale", "Amelipa → rekodi mauzo")}</button>
             </div>
+            </PcStep>
           )}
         </div>
       )}

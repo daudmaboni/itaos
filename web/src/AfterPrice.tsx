@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase, callFn, Workspace, Outcome, Task, L, ago } from "./lib";
 import { phoneOf } from "./chatParts";
 import { KitoLoader } from "./KitoLoader";
-import { avaText, DoneRow } from "./ActionBits";
+import { avaText, DoneRow, PcStep } from "./ActionBits";
 import { useKept } from "./keep";
 import { quietAfterPrice, contactedAfterPrice } from "./afterPrice";
 import { SendNow } from "./SendNow";
@@ -97,7 +97,7 @@ export function QuietCard({ r, quietDays, phone, ws, editor, T, onDone }: { r: O
 
   const name = r.contact_name ?? T("Customer", "Mteja");
   return (
-    <div className={"pcard" + (doing ? " busy" : "")}>
+    <div className={"pcard pc2" + (doing ? " busy" : "")}>
       <div className="pc-head">
         <span className="pc-ava" aria-hidden>{avaText(name)}</span>
         <div className="pc-who">
@@ -109,25 +109,28 @@ export function QuietCard({ r, quietDays, phone, ws, editor, T, onDone }: { r: O
           {r.kito_blocker && r.kito_blocker !== "none" && <span className="chip">{L[lang].blocker[r.kito_blocker] ?? r.kito_blocker}</span>}
         </div>
       </div>
-      {r.kito_summary && <p className="pc-sum">{r.kito_summary}</p>}
-      {r.kito_next && <div className="small muted">→ {r.kito_next}</div>}
-      <a className="pc-open small" href={"#chats/ids=" + r.id}>{T("Open chat", "Fungua chat")} →</a>
-      <div className="pc-foot">
-        <div className="draft-label">{T("Draft — not sent", "Rasimu — haijatumwa")}</div>
+      {r.kito_summary && <p className="pc-sum"><span className="pc-label">{T("Kito's note", "Kito anasema")}</span> {r.kito_summary}</p>}
+      {r.kito_next && <p className="pc-sum"><span className="pc-label">{T("Next step", "Hatua inayofuata")}</span> {r.kito_next}</p>}
+      <a className="pc-open-btn" href={"#chats/ids=" + r.id}>{T("Open chat", "Fungua chat")} →</a>
+      <div className="pc-foot pc-steps">
+        <PcStep n={1} title={T("Message them", "Mtumie ujumbe")} hint={T("not sent yet", "bado haujatumwa")}>
         <textarea value={d?.text ?? ""} disabled={!editor} onChange={(e) => setD({ text: e.target.value, why: d?.why ?? "", missing: d?.missing ?? [] })}
-          placeholder={T("Ask Kito for a short follow-up based on this chat, or write your own.", "Muombe Kito ujumbe mfupi wa kufuatilia kutokana na chat hii, au andika wako.")} />
+          placeholder={T("Tap “Ask Kito to write it”, or type your own message.", "Gusa “Kito akuandikie”, au andika ujumbe wako.")} />
         {d?.why ? <div className="small muted">{d.why}</div> : null}
         {d?.missing?.length ? <div className="small warnt">{T("Fill in before sending:", "Jaza kabla ya kutuma:")} {d.missing.join(", ")}</div> : null}
-        {editor && <div className="pc-picks">
-          <button className="pc-pick" disabled={writing} onClick={ask}>{writing ? <><KitoLoader size="sm" />{T("Kito is writing…", "Kito anaandika…")}</> : d ? T("Write again", "Andika upya") : T("Ask Kito for a follow-up", "Muombe Kito ujumbe")}</button>
+        {editor && <div className="pc-tools">
+          <button className="pc-pick" disabled={writing} onClick={ask}>{writing ? <><KitoLoader size="sm" />{T("Kito is writing…", "Kito anaandika…")}</> : d ? T("Write it again", "Andika upya") : T("Ask Kito to write it", "Kito akuandikie")}</button>
           <CopyBtn text={d?.text} T={T} />
-          <SendNow ws={ws} conversationId={r.id} purpose="after_price" draft={d?.text} name={r.contact_name} T={T} onSent={(txt) => record("done", txt)} />
         </div>}
+        {editor && <SendNow ws={ws} conversationId={r.id} purpose="after_price" draft={d?.text} name={r.contact_name} T={T} onSent={(txt) => record("done", txt)} />}
+        </PcStep>
         {editor && (
-          <div className="pc-acts">
-            <button className="linkish small" disabled={!!doing} onClick={() => record("dismissed")} title={T("Hide for 14 days", "Ficha kwa siku 14")}>{doing === "skip" && <span className="kito-spin sm" aria-hidden />}{T("Not now", "Si sasa")}</button>
-            <button className="primary" disabled={!!doing} onClick={() => record("done")} title={T("You sent a follow-up from WhatsApp", "Umetuma ujumbe kutoka WhatsApp")}>{doing === "sent" && <span className="kito-spin sm" aria-hidden />}{T("Sent", "Nimetuma")}</button>
+          <PcStep n={2} title={T("Already sent it, or skip for now?", "Umeshatuma, au uache kwa sasa?")}>
+          <div className="pc-outcomes">
+            <button className="pc-pick" disabled={!!doing} onClick={() => record("dismissed")} title={T("Hide for 14 days", "Ficha kwa siku 14")}>{doing === "skip" && <span className="kito-spin sm" aria-hidden />}{T("Not now", "Si sasa")}</button>
+            <button className="pc-pick pc-paid" disabled={!!doing} onClick={() => record("done")} title={T("You sent a follow-up from WhatsApp", "Umetuma ujumbe kutoka WhatsApp")}>{doing === "sent" && <span className="kito-spin sm" aria-hidden />}{T("Yes, I sent it ✓", "Ndiyo, nimetuma ✓")}</button>
           </div>
+          </PcStep>
         )}
       </div>
       {msg && <div className={"pc-msg small " + (/Copied|Imenakiliwa/.test(msg) ? "ok" : "err")}>{msg}</div>}
