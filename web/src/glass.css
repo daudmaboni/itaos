@@ -393,8 +393,13 @@ html.glass-lite :is(.card, .kpi):not(.chats) { -webkit-backdrop-filter: none; ba
 .pcard a.pc-pick.gcal svg { color: #1a73e8; flex: none; }
 
 /* ---- Google card (Connections, 22 Nov 2026) ---- */
-.gcard-title { display: flex; align-items: center; gap: 10px; margin: 0; }
+.gcard-title { display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; }
+/* the Google logo is the icon: no extra dashboard icon tile in front of it */
+h2.gcard-title::before { content: none !important; display: none !important; }
+/* one column that may shrink: a long dropdown option must never widen the card past the phone screen */
+.card.gcard, .gcard-body, .gopt > div { grid-template-columns: minmax(0, 1fr); }
 .gcard-body { display: grid; gap: 4px; }
+.gwho select { width: 100%; min-width: 0; }
 .gopt { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
 .gopt > div { display: grid; gap: 4px; min-width: 0; }
 .gopt > div b { font-size: 15px; }

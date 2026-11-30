@@ -502,7 +502,12 @@ function GoogleCard({ ws, T }: { ws: Workspace; T: (en: string, sw: string) => s
     callFn<{ configured: boolean }>("google", { action: "status" }).then((r) => setReady(!!r.configured)).catch(() => setReady(false));
     load();
     const id = setInterval(load, 30e3);
-    return () => clearInterval(id);
+    // Just back from Google: the first sync finishes a few seconds later, so look again soon instead of showing the old "synced … ago"
+    const back = msg.ok ? [setTimeout(load, 4e3), setTimeout(load, 12e3)] : [];
+    // Phone woke the app up: timers were paused, so refresh straight away
+    const wake = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", wake);
+    return () => { clearInterval(id); back.forEach(clearTimeout); document.removeEventListener("visibilitychange", wake); };
   }, [ws.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function connect() {
