@@ -647,6 +647,12 @@ button.wa-side-btn.warn { border-color: var(--warn); color: var(--warn); }
 .wa-text { white-space: pre-wrap; }
 .wa-meta { float: right; margin: 8px -2px -5px 12px; font-size: 11px; line-height: 1; color: var(--wa-meta); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wa-ticks { margin-left: 3px; letter-spacing: -3px; }
+/* time + ticks inside every bubble (Chats tab and the pop-up chat): small, grey, with a clear gap from the text, bottom right */
+.wa-bub .wa-tm { float: right; position: relative; top: 6px; margin: 0 -2px 0 14px; display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; line-height: 15px; color: var(--wa-meta); white-space: nowrap; font-variant-numeric: tabular-nums; user-select: none; }
+.wa-bub .wa-tm .wa-via { color: inherit; font-weight: 600; }
+.wa-bub .wa-tk { display: block; }
+.wa-bub:has(.mv) .wa-tm { float: none; top: 0; justify-content: flex-end; margin: 2px 0 0; display: flex; }
 .wa-bub .mv img { max-width: 260px; border-radius: 6px; }
 .wa-bub .mv { display: grid; gap: 4px; }
 .wa-compose { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 9px 14px; background: var(--wa-head); border-top: 1px solid var(--wa-line); font-size: 13.5px; color: var(--wa-meta); }

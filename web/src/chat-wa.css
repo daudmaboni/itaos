@@ -57,7 +57,7 @@
 .chats .inbox.frame .wa-pane .wa-msg:not(.first) .wa-bub::before { display: none; }
 
 /* time + ticks inside the bubble: floats to the bottom right of the last line */
-.chats .inbox.frame .wa-pane .wa-tm { float: right; position: relative; top: 5px; margin: 0 0 0 10px; display: inline-flex; align-items: center; gap: 3px;
+.chats .inbox.frame .wa-pane .wa-tm { float: right; position: relative; top: 6px; margin: 0 -2px 0 14px; display: inline-flex; align-items: center; gap: 3px;
   font-size: 11px; line-height: 15px; color: var(--w-meta); white-space: nowrap; font-variant-numeric: tabular-nums; user-select: none; }
 .chats .inbox.frame .wa-pane .wa-msg.out .wa-tm { color: var(--w-out-meta); }
 .chats .inbox.frame .wa-pane .wa-tm .wa-via { color: inherit; font-weight: 600; }
