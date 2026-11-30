@@ -273,7 +273,10 @@ export function ChatPane({ r, ws, T, adName, phone, task, onChange, onClose, sta
           <span className="small muted">{phone && <span className="wa-head-phone">{prettyPhone(phone)}</span>}{phone && r.last_message_at && <span className="wa-head-ago"> · </span>}{r.last_message_at && <span className="wa-head-ago">{T(`last message ${agoT(r.last_message_at, T)}`, `ujumbe wa mwisho ${agoT(r.last_message_at, T)}`)}</span>}</span>
         </div>
         <div className="wa-head-act">
-          {phone && <a className="btn small primary wa-reply" href={waLink(phone)} target="_blank" rel="noopener noreferrer">{T("Reply on WhatsApp ↗", "Mjibu WhatsApp ↗")}</a>}
+          {phone && <a className="btn small primary wa-reply" href={waLink(phone)} target="_blank" rel="noopener noreferrer" aria-label={T("Reply on WhatsApp Business", "Mjibu kwa WhatsApp Business")} title={T("Opens this chat in WhatsApp Business", "Inafungua chat hii kwenye WhatsApp Business")}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z" /></svg>
+            <span className="wa-reply-text">{T("Reply on WhatsApp ↗", "Mjibu WhatsApp ↗")}</span>
+          </a>}
           <button className={"small wa-side-btn" + (st.key === "check" ? " warn" : confirmed ? " sold" : " quiet") + (hideSide ? "" : " is-on")} aria-label={sideLabel} onClick={toggleSide} aria-expanded={side || !hideSide}
             title={T("Show or hide the customer panel", "Onyesha au ficha taarifa za mteja")}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M15 4v16" /></svg>

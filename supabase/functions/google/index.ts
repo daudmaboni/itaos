@@ -223,6 +223,8 @@ async function syncOne(db: ReturnType<typeof admin>, ws: string, what: { tasks: 
 const KIND: Record<string, [string, string]> = {
   pay: ["will pay", "atalipa"], call: ["call them", "apigiwe simu"], collect: ["will collect", "atachukua"], come_back: ["will come back", "atarudi"], other: ["promise", "ahadi"],
 };
+/** When the reminder text last changed (the customer's number was added): older Google tasks are rewritten once. */
+const TASK_FORMAT_AT = Date.parse("2026-11-30T08:00:00Z");
 /** Google Tasks keeps the day only: the promise's East Africa date at midnight UTC. */
 const eatDay = (iso: string) => new Date(new Date(iso).getTime() + 3 * 3600e3).toISOString().slice(0, 10) + "T00:00:00.000Z";
 
@@ -242,12 +244,13 @@ async function syncTasks(db: ReturnType<typeof admin>, link: Link, token: string
   if (!list) list = await makeList();
 
   const { data: rows, error } = await db.from("follow_up_tasks")
-    .select("id,status,kind,due_at,snoozed_until,promise_text,conversation_id,google_task_id,google_synced_at,updated_at,conversations(kito_summary,contacts(name,full_name))")
+    .select("id,status,kind,due_at,snoozed_until,promise_text,conversation_id,google_task_id,google_synced_at,updated_at,conversations(kito_summary,contacts(name,full_name,wa_id))")
     .eq("workspace_id", ws).eq("source", "kito_promise").in("status", ["open", "snoozed", "done", "dismissed"])
     .order("updated_at", { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
   const todo = (rows ?? []).filter((r: any) => {
-    if (r.google_synced_at && Date.parse(r.google_synced_at) >= Date.parse(r.updated_at)) return false;
+    // Tasks sent before the number was added (30 Nov 2026) are sent once more, so they carry it too.
+    if (r.google_synced_at && Date.parse(r.google_synced_at) >= Math.max(Date.parse(r.updated_at), TASK_FORMAT_AT)) return false;
     const live = r.status === "open" || r.status === "snoozed";
     if (live && aside.has(r.conversation_id) && !r.google_task_id) return false;
     return live ? !!(r.status === "snoozed" && r.snoozed_until ? r.snoozed_until : r.due_at) : !!r.google_task_id;
@@ -260,11 +263,12 @@ async function syncTasks(db: ReturnType<typeof admin>, link: Link, token: string
     if (live) {
       const due = r.status === "snoozed" && r.snoozed_until ? r.snoozed_until : r.due_at;
       const c = r.conversations?.contacts;
-      const who = c?.full_name || c?.name || (sw ? "Mteja" : "Customer");
+      const num = c?.wa_id && /^\+?\d{9,15}$/.test(String(c.wa_id)) ? "+" + String(c.wa_id).replace(/\D/g, "") : "";
+      const who = [c?.full_name || c?.name, num].filter(Boolean).join(" · ") || (sw ? "Mteja" : "Customer");
       const k = KIND[r.kind ?? "other"] ?? KIND.other;
       const task = {
         title: `${who} — ${sw ? k[1] : k[0]}${due && hhmm(due) ? ` · ${sw ? "saa" : "at"} ${hhmm(due)}` : ""}`,
-        notes: [r.promise_text ? `“${r.promise_text}”` : "", r.conversations?.kito_summary ?? "", `${sw ? "Fungua chat kwenye itaOS" : "Open the chat in itaOS"}: ${APP}/#chats/open=${r.conversation_id}`].filter(Boolean).join("\n\n").slice(0, 8000),
+        notes: [num ? `${sw ? "Simu" : "Phone"}: ${num}\nWhatsApp: https://wa.me/${num.slice(1)}` : "", r.promise_text ? `“${r.promise_text}”` : "", r.conversations?.kito_summary ?? "", `${sw ? "Fungua chat kwenye itaOS" : "Open the chat in itaOS"}: ${APP}/#chats/open=${r.conversation_id}`].filter(Boolean).join("\n\n").slice(0, 8000),
         due: eatDay(due), status: "needsAction",
       };
       try {

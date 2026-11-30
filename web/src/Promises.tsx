@@ -11,6 +11,7 @@ import { KitoLoader } from "./KitoLoader";
 import { SendNow } from "./SendNow";
 import { toLocalInput, fromLocalInput } from "./Orders";
 import { useBackLayer } from "./backStack";
+import { contactPhone, prettyPhone, waLink } from "./chatParts";
 
 type Kind = NonNullable<Task["kind"]>;
 /** Kept vs broken per customer (promise_record, migration 0072). */
@@ -103,6 +104,9 @@ export function PromiseCard({ t, r, ws, editor, onChange, focus, rec }: { t: Tas
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const name = r?.contact_name ?? T("Customer", "Mteja");
+  // The customer's number on the reminder, so it can be called or found without opening the chat (30 Nov 2026).
+  const [phone, setPhone] = useState<string | null>(null);
+  useEffect(() => { let live = true; if (r?.contact_id) contactPhone(r.contact_id).then((p) => { if (live) setPhone(p); }); return () => { live = false; }; }, [r?.contact_id]);
   const quick = (d: string) => setDue(`${d}T${kind === "call" ? "10:00" : "09:00"}`);
 
   // Keeps the spinner on the clicked button until the list has reloaded and this card has moved.
@@ -155,6 +159,7 @@ export function PromiseCard({ t, r, ws, editor, onChange, focus, rec }: { t: Tas
         <span className="pc-ava" aria-hidden>{initials}</span>
         <div className="pc-who">
           <b title={name}>{name}</b>
+          {phone && <span className="pc-phone small"><a href={"tel:+" + phone}>{prettyPhone(phone)}</a> · <a href={waLink(phone)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></span>}
           <span className="small muted">{T("said", "alisema")} {ago(t.promise_at ?? t.created_at)}</span>
         </div>
         <div className="pc-chips">

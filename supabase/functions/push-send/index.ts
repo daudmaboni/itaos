@@ -128,7 +128,9 @@ Deno.serve(async (req) => {
         const sw = langBy.get(t.workspace_id) === "sw";
         const { data: conv } = await db.from("conversations").select("contacts(name,wa_id)").eq("id", t.conversation_id).maybeSingle();
         const c = (conv as any)?.contacts ?? {};
-        const who = c.name || (c.wa_id ? "+" + String(c.wa_id).replace(/\D/g, "") : (sw ? "Mteja" : "Customer"));
+        // The number goes on every reminder, next to the name, so it can be called straight from the notification (30 Nov 2026).
+        const num = c.wa_id && /^\+?\d{9,15}$/.test(String(c.wa_id)) ? "+" + String(c.wa_id).replace(/\D/g, "") : "";
+        const who = c.name ? (num ? `${c.name} · ${num}` : c.name) : (num || (sw ? "Mteja" : "Customer"));
         const said = t.promise_text ? ` · “${String(t.promise_text).slice(0, 90)}”` : "";
         rung += await deliver(db, subs, {
           title: (t.kind ? (sw ? "Ahadi imefika: " : "Promise due: ") : (sw ? "Kazi imefika: " : "Task due: ") ) + who,

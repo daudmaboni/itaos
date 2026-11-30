@@ -71,6 +71,18 @@ export const kitoStale = (r: Outcome) => !!r.last_message_at && (r.kito_checked_
 export const interest = (r: Outcome): "hot" | "warm" | "cold" | null => (kitoStale(r) ? null : r.kito_temp) ?? (r.warm ? "warm" : null);
 export const phoneOf = (waId: string | undefined) => (waId && /^\+?\d{9,15}$/.test(waId) ? waId.replace(/\D/g, "") : null);
 
+/** A customer's phone (digits only) from their contact id, cached while the app is open. null = hidden number. */
+const contactPhones = new Map<string, Promise<string | null>>();
+export function contactPhone(contactId: string): Promise<string | null> {
+  let p = contactPhones.get(contactId);
+  if (!p) {
+    p = Promise.resolve(supabase.from("contacts").select("wa_id").eq("id", contactId).maybeSingle())
+      .then(({ data }) => phoneOf((data as any)?.wa_id ?? undefined)).catch(() => null);
+    contactPhones.set(contactId, p);
+  }
+  return p;
+}
+
 export const PARTY: Record<string, [string, string]> = {
   delivery: ["a delivery person (bodaboda, bus, courier)", "msafirishaji (bodaboda, basi, courier)"],
   supplier: ["a supplier", "msambazaji"], staff: ["someone who works with you", "mfanyakazi wako"],
