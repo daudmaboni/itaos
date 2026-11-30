@@ -12,6 +12,7 @@ import { SendNow } from "./SendNow";
 import { toLocalInput, fromLocalInput } from "./Orders";
 import { useBackLayer } from "./backStack";
 import { contactPhone, prettyPhone, waLink } from "./chatParts";
+import { openChat } from "./ChatOverlay";
 
 type Kind = NonNullable<Task["kind"]>;
 /** Kept vs broken per customer (promise_record, migration 0072). */
@@ -255,7 +256,7 @@ export function PromiseCard({ t, r, ws, editor, onChange, focus, rec }: { t: Tas
                 </div>
               </details>
               <button className="pc-pick" disabled={busy} onClick={() => patch("called", { status: "done", result: "called" })}>{spin("called")}{T("Talked to them", "Nimeongea naye")}</button>
-              <button className="primary" disabled={busy} onClick={() => { patch("paid", { status: "done", result: "paid" }); location.hash = "#chats/open=" + t.conversation_id; }} title={T("Opens the chat so you can record the sale", "Inafungua chat ili urekodi mauzo")}>{spin("paid")}{T("Paid → record sale", "Amelipa → rekodi mauzo")}</button>
+              <button className="primary" disabled={busy} onClick={() => { patch("paid", { status: "done", result: "paid" }); openChat(t.conversation_id, { confirm: true }); }} title={T("Opens the chat so you can record the sale", "Inafungua chat ili urekodi mauzo")}>{spin("paid")}{T("Paid → record sale", "Amelipa → rekodi mauzo")}</button>
             </div>
           )}
         </div>

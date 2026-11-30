@@ -1,6 +1,7 @@
 // Dynamic-Island-style pop-up for new WhatsApp messages while itaOS is open.
 // A black pill drops from the top, grows into a card (customer, message preview), and opens the chat on tap.
 // Phone notifications (push) still cover the app when it is closed; this covers the app when it is open.
+import { openChat } from "./ChatOverlay";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib";
 import { onLive } from "./realtime";
@@ -120,8 +121,9 @@ export default function Island({ ws }: { ws: Workspace }) {
   if (phase === "hidden" || !note) return null;
 
   const open = () => {
-    const to = note.id ? "#chats/open=" + note.id : "#chats";
-    leaveLayers(() => { location.hash = to; }); // close any open popup first, so Back doesn't land on it
+    // One chat opens on top of the current page (ChatOverlay); close any open popup first, so Back doesn't land on it.
+    const id = note.id;
+    leaveLayers(() => { if (id) openChat(id); else location.hash = "#chats"; });
     dismiss();
   };
 

@@ -1,4 +1,5 @@
 import { useNavBadges, chatsBadge, actionsBadge, NavBadge, Badges } from "./badges";
+import ChatOverlay from "./ChatOverlay";
 import { UndoToast } from "./undo";
 import { ConfirmHost } from "./confirmAsk";
 import { whoosh } from "./sound";
@@ -261,6 +262,7 @@ export default function App() {
       <BottomNav view={view} sw={ws.language === "sw"} badges={badges} />
       <UndoToast />
       <ConfirmHost />
+      <ChatOverlay ws={ws} />
       <PageView view={view} refreshN={refreshN}><Fragment key={refreshN}>
       <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading"><i /></div>}>
       {view === "dashboard" && <><AppTip sw={ws.language === "sw"} /><Dashboard ws={ws} onWs={setWs} /></>}
