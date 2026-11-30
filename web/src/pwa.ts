@@ -1,3 +1,4 @@
+import { leaveLayers } from "./backStack";
 // Phone app (PWA): service worker, "Install itaOS" button, push notifications.
 // Supabase is loaded only when needed, so the public homepage stays light.
 const db = async () => (await import("./lib")).supabase;
@@ -15,7 +16,7 @@ export function startPwa() {
   if (!("serviceWorker" in navigator) || import.meta.env.DEV) { keepStatusBarInStep(); return; }
   window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("service worker", e)); });
   // A tapped notification in an open window that the worker can't navigate.
-  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.type === "open" && typeof e.data.url === "string") location.href = e.data.url; });
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.type === "open" && typeof e.data.url === "string") openFromNotification(e.data.url); });
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e as InstallEvent; notify(); setTimeout(installPopup, 1500); });
   window.addEventListener("appinstalled", () => { deferred = null; notify(); document.getElementById("itaos-install")?.remove(); });
   // iPhone has no install prompt: show the Add to Home Screen steps instead (Safari only).
@@ -152,4 +153,17 @@ export async function turnOffPush(): Promise<void> {
 export async function sendTestPush(workspaceId: string): Promise<string | null> {
   const { error } = await (await db()).functions.invoke("push-send", { body: { test: true, workspace_id: workspaceId } });
   return error ? error.message : null;
+}
+
+/** A tapped notification while the app is open: one chat opens on top of the page you're on (Back returns
+ *  there); anything else goes to its page as a normal step, so Back comes back too. */
+function openFromNotification(url: string) {
+  let u: URL;
+  try { u = new URL(url, location.origin); } catch { return; }
+  if (u.pathname !== location.pathname) { location.href = u.href; return; }
+  const one = u.hash.match(/^#chats\/open=([0-9a-f-]{36})$/i);
+  leaveLayers(() => {
+    if (one) void import("./ChatOverlay").then((m) => m.openChat(one[1]));
+    else if (u.hash && u.hash !== location.hash) location.hash = u.hash;
+  });
 }

@@ -1,5 +1,6 @@
 // Staff admin pages: Today, Businesses, Errors, Audit and Staff (moved out of Admin.tsx, unchanged).
 import { useMemo, useState } from 'react';
+import { useEntryState } from "./pageMemory";
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { daysOnStep, stepAction, recoveryFor, type OnboardingRow } from './adminInsights';
 import { Overview, WsRow, Activity, ErrRow, AuditRow, Staff, Tone, fmt, TZ, ago, stamp, hoursSince, plural, money, short, revenueText, tileColor, initials, healthOf, viaName, STEPS, stuckAt, useRpc, ACTION, describe, ICON } from "./adminParts";
@@ -213,8 +214,8 @@ export function Spark({ v }: { v: number[] | undefined }) {
 }
 
 export function Businesses({ rows, act, loading, onOpen }: { rows: WsRow[]; act: Activity | null; loading: boolean; onOpen: (id: string) => void }) {
-  const [q, setQ] = useState('');
-  const [f, setF] = useState<'all' | 'attention' | 'live' | 'trial' | 'suspended'>('all');
+  const [q, setQ] = useEntryState('admin.biz.q', '');
+  const [f, setF] = useEntryState<'all' | 'attention' | 'live' | 'trial' | 'suspended'>('admin.biz.f', 'all');
   const list = useMemo(() => {
     const rank: Record<Tone, number> = { bad: 0, warn: 1, ok: 2, idle: 3 };
     return rows

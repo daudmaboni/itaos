@@ -3,6 +3,7 @@
 // Since 25 Nov 2026 the card has no date switch of its own: it follows the page's date picker, comparison
 // period and Filters, so every number on the page covers the same chats.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { useEffect, useState } from "react";
 import { supabase, Workspace, money, fmt } from "./lib";
 import { useKept } from "./keep";
@@ -21,7 +22,7 @@ export default function LostReasons({ ws, period, prevFrom, filters }: { ws: Wor
   const key = period ? `lost:${ws.id}:${period.from}:${period.to}:${f.source ?? ""}:${f.campaign ?? ""}:${f.ad ?? ""}` : `lost:${ws.id}:none`;
   const [r, setR] = useKept<LostRes | null>(key, null);
   const [err, setErr] = useState("");
-  const [open, setOpen] = useState<Reason | null>(null);
+  const [open, setOpen] = useEntryState<Reason | null>("why.open", null);
 
   useEffect(() => {
     if (!period) return;

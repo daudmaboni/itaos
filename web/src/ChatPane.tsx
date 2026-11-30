@@ -1,5 +1,6 @@
 // The open chat on the Chats page: messages, reply box, payment confirmation and photos (moved out of Chats.tsx, unchanged).
 import { errText } from "./errText";
+import { useBackLayer } from "./backStack";
 import { select } from "./motion";
 import { PayFlagBanner } from "./PaymentGuard";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -89,8 +90,11 @@ export function ChatPane({ r, ws, T, adName, phone, task, onChange, onClose, sta
   // On a wide screen the customer panel sits beside the chat; the owner can hide it (remembered).
   const [hideSide, setHideSide] = useState(() => { try { return localStorage.getItem("itaos:chats:hideside") === "1"; } catch { return false; } });
   const wide = () => window.innerWidth >= 1280;
+  // Opened by a tap on a phone: the phone's Back closes this sheet first, then the chat (30 Nov 2026).
+  const [sideTapped, setSideTapped] = useState(false);
+  useBackLayer(side && sideTapped && !wide(), () => { setSide(false); setSideTapped(false); });
   const toggleSide = () => {
-    if (!wide()) { setSide(!side); return; }
+    if (!wide()) { setSideTapped(!side); setSide(!side); return; }
     const v = !hideSide; setHideSide(v);
     try { localStorage.setItem("itaos:chats:hideside", v ? "1" : "0"); } catch { /* private mode */ }
   };

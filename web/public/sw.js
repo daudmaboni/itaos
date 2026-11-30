@@ -5,7 +5,7 @@
 //  - Pages: network first; the last good copy of the app opens if the network is down.
 //  - /assets/* (Vite files with a hash in the name, never change): cache first.
 // Every deploy to main is picked up on the next open because pages always try the network first.
-const VERSION = "itaos-v3";
+const VERSION = "itaos-v4";
 const SHELL = "/app";
 
 self.addEventListener("install", (event) => {
@@ -93,7 +93,9 @@ self.addEventListener("notificationclick", (event) => {
     for (const w of wins) {
       if (new URL(w.url).pathname.startsWith("/app")) {
         await w.focus();
-        try { await w.navigate(target); } catch { w.postMessage({ type: "open", url: target }); }
+        // The open app handles it in place (a chat opens on top of the current page, Back returns there),
+        // instead of reloading on a new address (30 Nov 2026).
+        w.postMessage({ type: "open", url: target });
         return;
       }
     }

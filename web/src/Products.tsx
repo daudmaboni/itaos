@@ -329,7 +329,7 @@ function MissingCosts({ ws, products, editor, T }: { ws: Workspace; products: Pr
   const [err, setErr] = useState("");
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useEntryState("products.missingAll", false);
   useEffect(() => {
     let live = true;
     (async () => {

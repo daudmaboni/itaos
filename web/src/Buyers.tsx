@@ -47,7 +47,7 @@ export default function Buyers({ ws }: { ws: Workspace }) {
   const sw = ws.language === "sw";
   const T = (en: string, s: string) => (sw ? s : en);
   const editor = canEdit(ws);
-  const [q, setQ] = useState(() => decodeURIComponent(location.hash.match(/#buyers\/q=([^&]+)/)?.[1] ?? ""));
+  const [q, setQ] = useEntryState("buyers.q", () => decodeURIComponent(location.hash.match(/#buyers\/q=([^&]+)/)?.[1] ?? ""));
   const [region, setRegion] = useRemembered<string>("buyers-region", "");
   const [only, setOnly] = useEntryState<"all" | "nolocation" | "suggested">("buyers.only", "all");
   const [rows, setRows] = useState<Buyer[] | null>(null);

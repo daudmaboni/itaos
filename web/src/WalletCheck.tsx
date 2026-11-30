@@ -2,6 +2,7 @@
 // payments are already recorded as sales in itaOS and which are not (with the chat they most likely belong to).
 // Recording one is the owner's tap (wallet_record, migration 0077). Data: wallet_lines + wallet_check.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { useEffect, useMemo, useState } from "react";
 import { supabase, Workspace, money, fmt, localDay } from "./lib";
 import { parseWallet, type WalletLine } from "./walletParse";
@@ -24,7 +25,7 @@ export default function WalletCheck({ ws }: { ws: Workspace }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState<string>("");
   const [note, setNote] = useState("");
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useEntryState("wallet.showDone", false);
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
   const parsed: WalletLine[] = useMemo(() => (text.trim() ? parseWallet(text) : []), [text]);

@@ -452,7 +452,7 @@ const FOLD = 6;
 function AdsTable({ ads, daily, today, adCur, A, T }: { ads: AdPerf[]; daily: { ad_id?: string; day: string; spend: number }[]; today: string; adCur: string;
   A: (n: number | null | undefined) => number | null; T: (en: string, sw: string) => string }) {
   const [show, setShow] = useState<"running" | "all">(() => { try { return (localStorage.getItem("itaos:ads-show") as "running" | "all") || "running"; } catch { return "running"; } });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useEntryState("ads.open", false);
   const pick = (v: "running" | "all") => { setShow(v); setOpen(false); try { localStorage.setItem("itaos:ads-show", v); } catch { /* ignore */ } };
   const rows = useMemo(() => {
     const yday = new Date(new Date(today + "T00:00:00Z").getTime() - 864e5).toISOString().slice(0, 10);

@@ -2,6 +2,7 @@
 // Each card answers three questions: who is this, where do things stand, and what should I do now.
 // The technical detail (which rule or Kito reading decided the label) is still there, tucked away.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { askConfirm } from "./confirmAsk";
 import { enterRows, usePageEnter, select } from "./motion";
 import { takeChatReturn } from "./chatReturn";
@@ -63,8 +64,8 @@ export default function Chats({ ws }: { ws: Workspace }) {
   const backTo = useRef<string | null>(ids ? takeChatReturn() : null);
   const autoOpened = useRef<string | null>(null);
   // Search by name or phone, and an optional date range (own to this page; empty = all dates).
-  const [qText, setQText] = useState("");
-  const [search, setSearch] = useState("");
+  const [qText, setQText] = useEntryState("chats.q", "");
+  const [search, setSearch] = useState(() => qText.trim());
   useEffect(() => { const t = window.setTimeout(() => { setSearch(qText.trim()); setLimit(PAGE); }, 350); return () => window.clearTimeout(t); }, [qText]);
   const [range, setRangeState] = useState<RangeSel | null>(chatsRange);
   const setRange = (r: RangeSel | null) => { setRangeState(r); setLimit(PAGE); try { if (r) { saveRange("chats", r); localStorage.removeItem("itaos:chats:alldates"); } else localStorage.setItem("itaos:chats:alldates", "1"); } catch { /* storage blocked */ } };

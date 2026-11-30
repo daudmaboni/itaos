@@ -38,7 +38,7 @@ export default function Posts({ ws }: { ws: Workspace }) {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ ok?: string; err?: string; reconnect?: boolean; postId?: string }>({});
   const [open, setOpen] = useState<string | null>(null);   // post whose WhatsApp link box is open
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useEntryState("posts.more", false);
 
   const load = async (d = days) => {
     const [p, m, w, n] = await Promise.all([

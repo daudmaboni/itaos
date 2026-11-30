@@ -2,6 +2,7 @@
 // page's date picker shows (27 Nov 2026: its own 7/14/30 switch is gone). Logic: adMoney.ts.
 // Says, in plain words, which running ad to add money to, keep, fix or stop, judged on PAID sales.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { useEffect, useMemo, useState } from "react";
 import { supabase, Workspace, money, fmt, converter, displayCurrency } from "./lib";
 import { useKept } from "./keep";
@@ -16,7 +17,7 @@ export default function AdMoney({ ws, period, label }: { ws: Workspace; period: 
   // Kept while the app is open: coming back to the page shows the last figures at once, refreshed quietly.
   const [r, setR] = useKept<AdMoneyRes | null>(`admoney:${ws.id}:${from}:${to}`, null);
   const [err, setErr] = useState("");
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useEntryState("admoney.all", false);
   const [how, setHow] = useState(false);
 
   useEffect(() => {

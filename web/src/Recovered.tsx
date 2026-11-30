@@ -5,6 +5,7 @@
 //  - "Clear" only when the whole 95% range of the difference is above zero. Otherwise it is an estimate that may be zero.
 //  - Journeys (messaged → replied → paid), the business's past and customers nobody messaged are context, never added in.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { useEffect, useState } from "react";
 import { supabase, Workspace, money, fmt } from "./lib";
 import { useKept } from "./keep";
@@ -47,7 +48,7 @@ export default function Recovered({ ws, period, conv, cur }: {
   const [err, setErr] = useState("");
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useEntryState("recovered.open", false);
   const [how, setHow] = useState(false);
 
   useEffect(() => {

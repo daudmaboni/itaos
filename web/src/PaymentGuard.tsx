@@ -7,6 +7,7 @@
 //   PayFlagBanner   the strip at the top of a chat with an unchecked suspicious screenshot
 //   PayCheckCard    one screenshot to check (also used in Actions → Today)
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { useEffect, useMemo, useState } from "react";
 import { supabase, Workspace, money, fmt, ago, canEdit } from "./lib";
 import { useKept } from "./keep";
@@ -22,7 +23,7 @@ export default function PaymentGuard({ ws }: { ws: Workspace }) {
   const [err, setErr] = useState("");
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useEntryState("payguard.all", false);
   const [editRecv, setEditRecv] = useState(false);
   const editor = canEdit(ws);
 

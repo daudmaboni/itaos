@@ -1,4 +1,5 @@
 import { moneyInput, moneyText } from "./lib";
+import { useEntryState } from "./pageMemory";
 // itaOS staff admin — Performance, AI usage, Data quality pages and the drawer's performance + staff-task
 // sections. Reads the 0031_admin_insights RPCs; rules live in adminInsights.ts (unit-tested).
 // Aggregated only: no message bodies, contact names or Kito questions ever reach this page.
@@ -68,7 +69,7 @@ function MiniBars({ v, label }: { v: number[]; label: string }) {
 
 /* ================= Performance ================= */
 export function PerformancePage({ supabase, tick, onOpen }: { supabase: SupabaseClient; tick: number; onOpen: (id: string) => void }) {
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useEntryState('admin.perf.days', 30);
   const { data, error, loading } = useRpc<Performance>(supabase, 'admin_performance', { p_days: days }, [days, tick]);
   const list = useMemo(() => (data?.workspaces ?? []).filter((w) => w.status !== 'suspended' || w.cur.chats > 0), [data]);
   const cur = list.map((w) => w.cur), prev = list.map((w) => w.prev);
@@ -239,10 +240,10 @@ function BusinessLimits({ supabase, tick }: { supabase: SupabaseClient; tick: nu
 /* ================= AI usage & cost ================= */
 type PriceForm = { model: string; input: string; output: string; cache_read: string; cache_write: string; long_over: string; long_multiplier: string };
 export function UsagePage({ supabase, tick }: { supabase: SupabaseClient; tick: number }) {
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useEntryState('admin.usage.days', 30);
   const [t, setT] = useState(0);
   const { data: u, error, loading } = useRpc<ApiUsage>(supabase, 'admin_api_usage', { p_days: days }, [days, tick, t]);
-  const [view, setView] = useState<'workspace' | 'feature' | 'model'>('workspace');
+  const [view, setView] = useEntryState<'workspace' | 'feature' | 'model'>('admin.usage.view', 'workspace');
   const [budget, setBudget] = useState({ monthly: '', daily: '', spike: '3' });
   const [price, setPrice] = useState<PriceForm | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -420,7 +421,7 @@ type DQ = {
                 unconfirmed_signals: number; kito_errors: number; media_errors_30d: number; missing: string[] }[];
 };
 export function QualityPage({ supabase, tick, onOpen }: { supabase: SupabaseClient; tick: number; onOpen: (id: string) => void }) {
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useEntryState('admin.quality.days', 30);
   const { data, error, loading } = useRpc<DQ>(supabase, 'admin_data_quality', { p_days: days }, [days, tick]);
   const issues = (w: DQ['workspaces'][number]) => {
     const out: { tone: 'bad' | 'warn' | 'info'; text: string }[] = [];

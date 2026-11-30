@@ -47,8 +47,8 @@ export default function Receipts({ ws }: { ws: Workspace }) {
   const T = (en: string, s: string) => (sw ? s : en);
   const tz = ws.timezone || "Africa/Dar_es_Salaam";
   const today = localDay(new Date(), tz);
-  const [q, setQ] = useState(() => decodeURIComponent(location.hash.match(/#receipts\/q=([^&]+)/)?.[1] ?? ""));
-  const [by, setBy] = useState<By>("any");
+  const [q, setQ] = useEntryState("receipts.q", () => decodeURIComponent(location.hash.match(/#receipts\/q=([^&]+)/)?.[1] ?? ""));
+  const [by, setBy] = useEntryState<By>("receipts.by", "any");
   const [range, setRange] = useEntryState<RangeSel | null>("receipts.range", null);
   const [res, setRes] = useState<Found[] | null>(null);
   const [busy, setBusy] = useState(false);

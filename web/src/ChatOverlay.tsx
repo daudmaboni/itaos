@@ -17,8 +17,9 @@ const EVT = "itaos:open-chat";
 type Want = { id: string; confirm?: boolean };
 
 /** Open a chat on top of the current page (falls back to the Chats page when already there). */
+let mounted = 0;
 export function openChat(id: string, opts: { confirm?: boolean } = {}) {
-  if (location.hash.startsWith("#chats")) { location.hash = "#chats/open=" + id; return; }
+  if (location.hash.startsWith("#chats") || !mounted) { location.hash = "#chats/open=" + id; return; }
   window.dispatchEvent(new CustomEvent<Want>(EVT, { detail: { id, confirm: opts.confirm } }));
 }
 
@@ -35,6 +36,7 @@ export default function ChatOverlay({ ws }: { ws: Workspace }) {
   const close = useCallback(() => { setWant(null); setData(null); setFailed(false); }, []);
   useBackLayer(!!want, close); // phone Back closes the chat and stays on this page
 
+  useEffect(() => { mounted++; return () => { mounted--; }; }, []);
   // Catch "Open chat" links before the address changes.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
