@@ -2,6 +2,7 @@
 // staff assign / snooze / complete / dismiss tasks, and asks Kito for a DRAFT that a human reviews and
 // sends (copy to WhatsApp, or Send from itaOS). The Today tab (Today.tsx) merges all lists into one.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import CopyBtn from "./CopyBtn";
 import { showUndo } from "./undo";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +42,7 @@ export default function Actions({ ws }: { ws: Workspace }) {
   const [err, setErr] = useState("");
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
-  const [tab, setTab] = useState<"today" | "calls" | "attention" | "promises" | "after_price" | "reorders" | "queue" | "tasks" | "done">(() => (location.hash.startsWith("#attention") || location.hash.includes("tab=attention") ? "attention" : location.hash.includes("tab=queue") ? "queue" : location.hash.includes("tab=calls") ? "calls" : location.hash.includes("tab=reorders") ? "reorders" : location.hash.includes("tab=after_price") ? "after_price" : location.hash.includes("tab=promises") ? "promises" : "today"));
+  const [tab, setTab] = useEntryState<"today" | "calls" | "attention" | "promises" | "after_price" | "reorders" | "queue" | "tasks" | "done">("actions.tab", () => (location.hash.startsWith("#attention") || location.hash.includes("tab=attention") ? "attention" : location.hash.includes("tab=queue") ? "queue" : location.hash.includes("tab=calls") ? "calls" : location.hash.includes("tab=reorders") ? "reorders" : location.hash.includes("tab=after_price") ? "after_price" : location.hash.includes("tab=promises") ? "promises" : "today"));
   const [reorderCount, setReorderCount] = useKept<number | null>(K + ":reorders", null);
   const { rows: callRows } = useCalls(ws, tick);
   const callCount = callRows?.length ?? 0;

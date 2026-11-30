@@ -22,11 +22,13 @@ import { startPullRefresh } from "./pullRefresh";
 import { startNoZoom } from "./noZoom";
 import { startChatReturn } from "./chatReturn";
 import { startBackStack } from "./backStack";
+import { startPageMemory } from "./pageMemory";
 import { startGlassCards } from "./glassCards";
 import { startPageScrollbar } from "./pageScrollbar";
 import { hasSavedSignIn } from "./authStore";
 
 startBackStack(); // first, so every other listener sees numbered history entries
+startPageMemory();
 startPwa();
 startPullRefresh();
 startNoZoom();

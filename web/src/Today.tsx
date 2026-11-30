@@ -5,6 +5,7 @@
 // Same flag rules as the separate tabs; customers kept aside for the trial are already removed by the caller.
 // The cards are the same cards as in those tabs (draft with Kito, copy, Send from itaOS, Sent / Not now).
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useEntryState } from "./pageMemory";
 import { supabase, Workspace, Outcome, Task, L, ago, callFn } from "./lib";
 import { WaTap } from "./WaTap";
 import { KitoLoader } from "./KitoLoader";
@@ -58,7 +59,7 @@ export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, edi
   const [phones, setPhones] = useState<Record<string, string>>({});
   // Draw the first 20 and add more on tap: drawing every card at once (200+ for a busy business) ran iPhones
   // out of memory and Safari closed the page (30 Nov 2026).
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useEntryState("today.shown", PAGE);
   const visible = items.slice(0, shown);
   const need = visible.filter((i) => i.kind === "after_price").map((i) => (i as Extract<Item, { kind: "after_price" }>).r.contact_id).filter((id) => !(id in phones));
   useEffect(() => {

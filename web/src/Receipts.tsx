@@ -5,6 +5,7 @@
 // Search runs in the database: search_payments (migration 0053) and find_payment (0047, for payments that
 // were never recorded as a sale), only over this business's sales.
 import { useEffect, useRef, useState } from "react";
+import { useEntryState } from "./pageMemory";
 import { supabase, Workspace, money, orderNet, localDay } from "./lib";
 import ReceiptPrint from "./ReceiptPrint";
 import WalletCheck from "./WalletCheck";
@@ -48,7 +49,7 @@ export default function Receipts({ ws }: { ws: Workspace }) {
   const today = localDay(new Date(), tz);
   const [q, setQ] = useState(() => decodeURIComponent(location.hash.match(/#receipts\/q=([^&]+)/)?.[1] ?? ""));
   const [by, setBy] = useState<By>("any");
-  const [range, setRange] = useState<RangeSel | null>(null);
+  const [range, setRange] = useEntryState<RangeSel | null>("receipts.range", null);
   const [res, setRes] = useState<Found[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -56,7 +57,7 @@ export default function Receipts({ ws }: { ws: Workspace }) {
   const [start, setStart] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useEntryState<string | null>("receipts.open", null);
   const seq = useRef(0);
   const [printId, setPrintId] = useState<string | null>(null);
   const period = range ? resolveRange(range, today, start) : null;

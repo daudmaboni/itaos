@@ -4,6 +4,7 @@
 //   a customer's screenshot paid to someone else, and customers who paid but have no recorded sale.
 // Plus each team member's numbers (assigned chats, bought, messages from itaOS, reply time).
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { useEffect, useState } from "react";
 import { supabase, Workspace, money, fmt, ago, canEdit } from "./lib";
 import { useKept } from "./keep";
@@ -15,13 +16,13 @@ type Days = (typeof DAYS)[number];
 
 export default function LeakGuard({ ws }: { ws: Workspace }) {
   const T = (en: string, sw: string) => (ws.language === "sw" ? sw : en);
-  const [days, setDays] = useState<Days>(30);
+  const [days, setDays] = useEntryState<Days>("leaks.days", 30);
   const [r, setR] = useKept<LeakRes | null>(`leaks:${ws.id}:${days}`, null);
   const [err, setErr] = useState("");
   const [tick, setTick] = useState(0);
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
   const [busy, setBusy] = useState("");
-  const [showOk, setShowOk] = useState(false);
+  const [showOk, setShowOk] = useEntryState("leaks.showOk", false);
   const editor = canEdit(ws);
 
   useEffect(() => {

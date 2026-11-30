@@ -4,6 +4,7 @@
 // with the audience and budget of the best-selling ad. It appears under Ads → New ads to turn on.
 // Server: supabase/functions/posts (reads Meta), public.post_money (numbers).
 import { useEffect, useMemo, useState } from "react";
+import { useEntryState } from "./pageMemory";
 import { supabase, callFn, Workspace, money, fmt, ago, converter, displayCurrency } from "./lib";
 import { errText } from "./errText";
 import { askConfirm } from "./confirmAsk";
@@ -31,8 +32,8 @@ export default function Posts({ ws }: { ws: Workspace }) {
   const [nums, setNums] = useState<Record<string, Money>>({});
   const [info, setInfo] = useState<Info | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
-  const [days, setDays] = useState<30 | 90>(30);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [days, setDays] = useEntryState<30 | 90>("posts.days", 30);
+  const [filter, setFilter] = useEntryState<Filter>("posts.filter", "all");
   const [syncing, setSyncing] = useState(false);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ ok?: string; err?: string; reconnect?: boolean; postId?: string }>({});

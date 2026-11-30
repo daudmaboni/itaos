@@ -3,6 +3,7 @@
 // phone when due (push-send, migration 0046). itaOS never messages the customer: drafts are copied and
 // sent by the owner from WhatsApp. A recorded paid order closes the chat's promises automatically.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import CopyBtn from "./CopyBtn";
 import { showUndo } from "./undo";
 import { useEffect, useRef, useState } from "react";
@@ -303,7 +304,7 @@ export function PromiseList({ tasks, rows, ws, editor, onChange }: { tasks: Task
   useBackLayer(showOverdue, () => setShowOverdue(false)); // phone Back returns to the promise list
   const openOverdue = () => { setShowOverdue(true); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" })); };
   const card = (t: Task) => <PromiseCard key={t.id} t={t} r={rows.find((x) => x.id === t.conversation_id)} ws={ws} editor={editor} onChange={onChange} focus={t.id === focusId} rec={recOf(t.conversation_id)} />;
-  const [tab, setTab] = useState<"clear" | "unclear">(() => (location.hash.includes("promises=unclear") ? "unclear" : "clear"));
+  const [tab, setTab] = useEntryState<"clear" | "unclear">("promises.tab", () => (location.hash.includes("promises=unclear") ? "unclear" : "clear"));
   useEffect(() => {
     const f = tasks.find((t) => t.id === focusId); if (!f) return;
     setTab(f.status === "proposed" ? "unclear" : "clear");

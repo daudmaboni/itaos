@@ -2,6 +2,7 @@
 // workspace's own data and shows the chats, ads and numbers behind the answer, with buttons to act.
 // Kito never sends WhatsApp messages. It can PREPARE a chat delete; only the owner's click runs it.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { askConfirm } from "./confirmAsk";
 import { useEffect, useRef, useState } from "react";
 import { enterCards, usePageEnter, select } from "./motion";
@@ -96,7 +97,7 @@ export default function Kito({ ws, staff = false }: { ws: Workspace; staff?: boo
   const [turns, setTurns] = useKept<Turn[]>("kito:turns:" + ws.id, []);
   const [q, setQ] = useKept("kito:q:" + ws.id, "");
   const [recent, setRecent] = useKept<Answer[]>("kito:recent:" + ws.id, []);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useEntryState("kito.showAll", false);
   // The same question asked twice shows once (the newest answer).
   const recentList = recent.filter((r, i) => recent.findIndex((x) => x.question.trim().toLowerCase() === r.question.trim().toLowerCase()) === i);
   const busy = turns.some((t) => t.pending);

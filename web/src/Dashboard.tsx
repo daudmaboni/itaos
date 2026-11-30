@@ -1,4 +1,5 @@
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import type { ReactNode, FormEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { countTo, enterCards, enterRows, growBars, usePageEnter, select } from "./motion";
@@ -55,7 +56,7 @@ export default function Dashboard({ ws, onWs, page = "home" }: { ws: Workspace; 
   const isToday = !!mx && mx.period.to === g.today && mx.period.from === g.today;
   // Ads cost money but no ad chat has paid yet: show the spend as the floor ("≥") instead of a dash.
   const noAdSaleYet = !!mx && (mx.spend.value ?? 0) > 0 && !mx.adCustomerOrders.value;
-  const [showPaid, setShowPaid] = useState(false);
+  const [showPaid, setShowPaid] = useEntryState("dash.showPaid", false);
   const hero = useHeroStyle();
   const cover = heroCovers(hero);
   const adNames = useMemo(() => Object.fromEntries((g.options?.ads ?? []).map((a) => [a.id, a.name])), [g.options]);

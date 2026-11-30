@@ -5,6 +5,7 @@
 // Everything here belongs to one business (workspace): its products, its photos, its sales. Switching
 // business shows that business's list; nothing is shared between businesses.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { askConfirm } from "./confirmAsk";
 import { useRemembered } from "./remember";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -321,7 +322,7 @@ type NoCost = { id: string; amount: number; discount: number; refund_amount: num
 /** Paid orders with no cost: pick what was in each one (or type the cost) and save. */
 function MissingCosts({ ws, products, editor, T }: { ws: Workspace; products: Product[]; editor: boolean; T: (en: string, sw: string) => string }) {
   const [rows, setRows] = useState<NoCost[] | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useEntryState<string | null>("products.open", null);
   const [items, setItems] = useState<Item[]>([]);
   const [cost, setCost] = useState("");
   const [busy, setBusy] = useState(false);
@@ -529,8 +530,8 @@ export default function Products({ ws }: { ws: Workspace }) {
   useEffect(() => { if (fresh) setKept(fresh); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   const products = fresh ?? kept;
   const [editing, setEditing] = useState<Product | "new" | null>(null);
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [q, setQ] = useEntryState("products.q", "");
+  const [filter, setFilter] = useEntryState<Filter>("products.filter", "all");
   const [order, setOrder] = useRemembered<Order_>("products-order", "mine");
   const [moving, setMoving] = useState(false);
   useEffect(() => { setEditing(null); setQ(""); setFilter("all"); }, [ws.id]);

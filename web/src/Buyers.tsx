@@ -4,6 +4,7 @@
 // from the chat and marked "suggested" until the owner saves them. Data: list_buyers / save_customer
 // (migration 0054). The saved details feed Find a payment and printed receipts.
 import { errText } from "./errText";
+import { useEntryState } from "./pageMemory";
 import { useRemembered } from "./remember";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -48,10 +49,10 @@ export default function Buyers({ ws }: { ws: Workspace }) {
   const editor = canEdit(ws);
   const [q, setQ] = useState(() => decodeURIComponent(location.hash.match(/#buyers\/q=([^&]+)/)?.[1] ?? ""));
   const [region, setRegion] = useRemembered<string>("buyers-region", "");
-  const [only, setOnly] = useState<"all" | "nolocation" | "suggested">("all");
+  const [only, setOnly] = useEntryState<"all" | "nolocation" | "suggested">("buyers.only", "all");
   const [rows, setRows] = useState<Buyer[] | null>(null);
   const [err, setErr] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useEntryState<string | null>("buyers.open", null);
   const seq = useRef(0);
 
   const load = async () => {
