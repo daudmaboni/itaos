@@ -14,14 +14,22 @@ export type Template = { id: string; name: string; language: string; purpose: Pu
 
 const WINDOW = 24 * 3600e3;
 
+// One fetch per business shared by every card (30 Nov 2026): each Actions card used to fetch the templates
+// itself, ~200 requests per page open, which helped push iPhones out of memory on Actions.
+const fetchedAt = new Map<string, number>();
+const inflight = new Map<string, Promise<unknown>>();
+const FRESH = 60_000;
+
 /** The business's templates, kept while the app is open. */
 export function useTemplates(ws: Workspace) {
   const [list, setList] = useKept<Template[] | null>("templates:" + ws.id, null);
   useEffect(() => {
-    let live = true;
-    supabase.from("wa_templates").select("*").eq("workspace_id", ws.id).order("created_at", { ascending: false })
-      .then(({ data }) => { if (live && data) setList(data as Template[]); });
-    return () => { live = false; };
+    const k = ws.id;
+    if (inflight.has(k) || Date.now() - (fetchedAt.get(k) ?? 0) < FRESH) return;
+    const p = Promise.resolve(supabase.from("wa_templates").select("*").eq("workspace_id", k).order("created_at", { ascending: false }))
+      .then(({ data }) => { if (data) { fetchedAt.set(k, Date.now()); setList(data as Template[]); } })
+      .finally(() => inflight.delete(k));
+    inflight.set(k, p);
   }, [ws.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return list ?? [];
 }

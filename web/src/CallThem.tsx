@@ -2,7 +2,7 @@
 // database decides who shows up (call_candidates, migration 0090). Calling is manual: the Call button opens the
 // phone's dialer. Tapping it never counts as a call; only the result the owner taps afterwards is recorded.
 import { useEffect, useState } from "react";
-import { supabase, Workspace, ago } from "./lib";
+import { supabase, Workspace } from "./lib";
 import { errText } from "./errText";
 import { avaText } from "./ActionBits";
 import { useKept } from "./keep";
@@ -58,6 +58,14 @@ const OUTCOMES: { k: Outcome; en: string; sw: string; tone?: "good" | "bad" }[] 
   { k: "wrong_number", en: "Wrong number", sw: "Namba si sahihi", tone: "bad" },
 ];
 
+/** "5 h" / "2 days" since a time, in the business's language. */
+function since(iso: string | null, T: TFn) {
+  const m = Math.max(0, (Date.now() - (Date.parse(iso ?? "") || Date.now())) / 60000);
+  if (m < 60) return T(`${Math.round(m)} min`, `dakika ${Math.round(m)}`);
+  if (m < 48 * 60) return T(`${Math.round(m / 60)} h`, `saa ${Math.round(m / 60)}`);
+  return T(`${Math.round(m / 1440)} days`, `siku ${Math.round(m / 1440)}`);
+}
+
 const localInput = (d: Date) => { const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 export function CallCard({ r, ws, editor, T, onDone }: { r: CallRow; ws: Workspace; editor: boolean; T: TFn; onDone?: () => void | Promise<void> }) {
@@ -106,8 +114,8 @@ export function CallCard({ r, ws, editor, T, onDone }: { r: CallRow; ws: Workspa
         <div className="pc-who">
           <b title={name}>{name}</b>
           <span className="small muted">
-            {r.state === "callback" && r.callback_at ? T("Callback due ", "Umpigie tena, ilipangwa ") + ago(r.callback_at)
-              : T("Quiet since ", "Kimya tangu ") + ago(r.last_in_at)}
+            {r.state === "callback" && r.callback_at ? T("Callback due", "Umpigie tena")
+              : T("Quiet for ", "Kimya kwa ") + since(r.last_in_at, T)}
             {r.last_outcome === "no_answer" ? T(" · didn't answer last time", " · hakupokea mara iliyopita") : ""}
           </span>
         </div>

@@ -14,3 +14,5 @@
 .call-card .call-cb { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .call-card .call-cb input { min-height: 40px; font-size: 16px; }
 .today-why.call { color: #E2552B; }
+/* Today: "Show 20 more" under the first cards */
+.today-more { display: block; width: 100%; min-height: 44px; margin-top: 12px; font-weight: 600; }

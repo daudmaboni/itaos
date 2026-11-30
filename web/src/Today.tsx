@@ -24,6 +24,7 @@ import { useLive } from "./live";
 import { useCalls, CallCard } from "./CallThem";
 
 const DAY = 864e5;
+const PAGE = 20;
 
 export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, editor, onChange, onTake }: {
   ws: Workspace; rows: Outcome[]; tasks: Task[]; promises: Task[]; queue: QueueItem[]; hiddenReorder: Set<string>;
@@ -55,7 +56,11 @@ export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, edi
 
   // Phone numbers for "Open in WhatsApp" on the after-price cards.
   const [phones, setPhones] = useState<Record<string, string>>({});
-  const need = items.filter((i) => i.kind === "after_price").map((i) => (i as Extract<Item, { kind: "after_price" }>).r.contact_id).filter((id) => !(id in phones));
+  // Draw the first 20 and add more on tap: drawing every card at once (200+ for a busy business) ran iPhones
+  // out of memory and Safari closed the page (30 Nov 2026).
+  const [shown, setShown] = useState(PAGE);
+  const visible = items.slice(0, shown);
+  const need = visible.filter((i) => i.kind === "after_price").map((i) => (i as Extract<Item, { kind: "after_price" }>).r.contact_id).filter((id) => !(id in phones));
   useEffect(() => {
     if (!need.length) return;
     supabase.from("contacts").select("id,wa_id").eq("workspace_id", ws.id).in("id", need).then(({ data }) => {
@@ -103,7 +108,7 @@ export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, edi
         </div>
         {items.length === 0
           ? <div className="empty">{T("Nobody to contact right now. New customers show up here by themselves.", "Hakuna wa kuwasiliana naye sasa. Wateja wapya wanaonekana hapa wenyewe.")}</div>
-          : <div className="pgrid">{items.map((i) => (
+          : <><div className="pgrid">{visible.map((i) => (
             <div className="today-item" key={i.kind + i.id}>
               <span className={"today-why " + i.kind}>{label[i.kind]}</span>
               {i.kind === "reply" && <QueueCard q={i.q} ws={ws} editor={editor} onTake={onTake} showReason={false} onDone={refresh} />}
@@ -113,7 +118,8 @@ export function TodayList({ ws, rows, tasks, promises, queue, hiddenReorder, edi
               {i.kind === "call" && <CallCard r={i.c} ws={ws} editor={editor} T={T} onDone={() => { reloadCalls(); void refresh(); }} />}
               {i.kind === "payment" && <PayCheckCard it={i.p} ws={ws} editor={editor} onDone={() => { void refresh(); }} />}
             </div>
-          ))}</div>}
+          ))}</div>
+          {items.length > shown && <button className="today-more" onClick={() => setShown((n) => n + PAGE)}>{T(`Show ${Math.min(PAGE, items.length - shown)} more (${items.length - shown} left)`, `Onyesha ${Math.min(PAGE, items.length - shown)} zaidi (wamebaki ${items.length - shown})`)}</button>}</>}
       </section>
     </>
   );
