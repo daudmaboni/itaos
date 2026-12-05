@@ -3,6 +3,7 @@
 // sends (copy to WhatsApp, or Send from itaOS). The Today tab (Today.tsx) merges all lists into one.
 import { errText } from "./errText";
 import { useEntryState } from "./pageMemory";
+import { useTabBar } from "./tabbar";
 import CopyBtn from "./CopyBtn";
 import { showUndo } from "./undo";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -44,6 +45,7 @@ export default function Actions({ ws }: { ws: Workspace }) {
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
   const [tab, setTab] = useEntryState<"today" | "calls" | "attention" | "promises" | "after_price" | "reorders" | "queue" | "tasks" | "done">("actions.tab", () => (location.hash.startsWith("#attention") || location.hash.includes("tab=attention") ? "attention" : location.hash.includes("tab=queue") ? "queue" : location.hash.includes("tab=calls") ? "calls" : location.hash.includes("tab=reorders") ? "reorders" : location.hash.includes("tab=after_price") ? "after_price" : location.hash.includes("tab=promises") ? "promises" : "today"));
   const [reorderCount, setReorderCount] = useKept<number | null>(K + ":reorders", null);
+  const tabWrap = useTabBar<HTMLDivElement>(tab, !loading);
   const { rows: callRows } = useCalls(ws, tick);
   const callCount = callRows?.length ?? 0;
   useEffect(() => {
@@ -131,6 +133,21 @@ export default function Actions({ ws }: { ws: Workspace }) {
     if (error) setErr(error.code === "23505" ? T("A task already exists for this chat.", "Tayari kuna kazi ya chat hii.") : errText(error)); else refresh();
   }
 
+  // Most-used tabs first; the task tools after a divider (Actions redesign, 5 Dec 2026).
+  type TabKey = typeof tab;
+  const tabs: ({ k: TabKey; label: string; n?: number | null } | "sep")[] = [
+    { k: "today", label: T("Today", "Leo") },
+    { k: "calls", label: T("Call them", "Wapigie"), n: callCount },
+    { k: "promises", label: T("Promises", "Ahadi"), n: promiseCount },
+    { k: "after_price", label: T("After price", "Baada ya bei"), n: quietCount },
+    { k: "attention", label: T("Payments", "Malipo") },
+    { k: "reorders", label: T("Reorders", "Nunua tena"), n: reorderCount },
+    "sep",
+    { k: "queue", label: T("Queue", "Foleni"), n: queue.length },
+    { k: "tasks", label: T("Tasks", "Kazi"), n: open.length + snoozed.length },
+    { k: "done", label: T("Done", "Zilizokamilika") },
+  ];
+
   if (loading) return <div className="skeletons" aria-busy="true"><div className="skeleton" style={{ minHeight: 90 }} /><div className="skeleton" style={{ minHeight: 300 }} /></div>;
 
   return (
@@ -140,16 +157,13 @@ export default function Actions({ ws }: { ws: Workspace }) {
           <h2>{T("Actions", "Vitendo")}</h2>
           <div className="sub"><span>{T(`${queue.length} need you · ${open.length} ${open.length === 1 ? "task" : "tasks"}`, `${queue.length} wanakuhitaji · kazi ${open.length}`)}</span></div>
         </div>
-        <div className="seg act-tabs" role="group" aria-label="View">
-          <button className={tab === "today" ? "on" : ""} onClick={() => setTab("today")}>{T("Today", "Leo")}</button>
-          <button className={tab === "calls" ? "on" : ""} onClick={() => setTab("calls")}>{T("Call them", "Wapigie")}{callCount ? <em>{callCount}</em> : null}</button>
-          <button className={tab === "attention" ? "on" : ""} onClick={() => setTab("attention")}>{T("Payments & deliveries", "Malipo na usafirishaji")}</button>
-          <button className={tab === "promises" ? "on" : ""} onClick={() => setTab("promises")}>{T("Promises", "Ahadi")}{promiseCount ? <em>{promiseCount}</em> : null}</button>
-          <button className={tab === "after_price" ? "on" : ""} onClick={() => setTab("after_price")}>{T("After price", "Baada ya bei")}{quietCount ? <em>{quietCount}</em> : null}</button>
-          <button className={tab === "reorders" ? "on" : ""} onClick={() => setTab("reorders")}>{T("Reorders", "Nunua tena")}{reorderCount ? <em>{reorderCount}</em> : null}</button>
-          <button className={tab === "queue" ? "on" : ""} onClick={() => setTab("queue")}>{T("Queue", "Foleni")}{queue.length ? <em>{queue.length}</em> : null}</button>
-          <button className={tab === "tasks" ? "on" : ""} onClick={() => setTab("tasks")}>{T("Tasks", "Kazi")}{open.length + snoozed.length ? <em>{open.length + snoozed.length}</em> : null}</button>
-          <button className={tab === "done" ? "on" : ""} onClick={() => setTab("done")}>{T("Done", "Zilizokamilika")}</button>
+        <div className="tabbar-wrap" ref={tabWrap}>
+          <div className="seg act-tabs tabbar" role="tablist" aria-label={T("Actions", "Vitendo")}>
+            {tabs.map((t) => t === "sep" ? <span key="sep" className="tab-sep" aria-hidden /> : (
+              <button key={t.k} type="button" role="tab" aria-selected={tab === t.k} className={tab === t.k ? "on" : ""} onClick={() => setTab(t.k)}>
+                {t.label}{t.n ? <em>{t.n > 99 ? "99+" : t.n}</em> : null}
+              </button>))}
+          </div>
         </div>
       </div>
       {err && <p className="err">{err}</p>}

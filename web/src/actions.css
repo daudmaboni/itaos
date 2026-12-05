@@ -1,0 +1,96 @@
+/* Actions page redesign (5 Dec 2026). Loaded last so it wins over the older pill tabs and card styles.
+   1. Tab bar: a full-width underline strip under the title, not a pill box. It scrolls sideways on narrow
+      screens with a soft fade at the edges, and the open tab scrolls itself into view (tabbar.ts).
+   2. Call them cards: one Call button, clear actions, reasons trimmed to two chips. */
+
+/* ---------- 1. Tab bar ---------- */
+.hero:has(> .tabbar-wrap) { flex-wrap: wrap; row-gap: 14px; }
+.hero:has(> .tabbar-wrap) > :first-child { flex: 1 1 100%; min-width: 0; }
+.tabbar-wrap { flex: 1 0 100%; min-width: 0; position: relative; }
+/* soft fade where more tabs are hidden (a mask, so it works on any background) */
+.tabbar-wrap.more-right .tabbar { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+.tabbar-wrap.more-left .tabbar { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); mask-image: linear-gradient(90deg, transparent, #000 36px); }
+.tabbar-wrap.more-left.more-right .tabbar { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+
+.seg.act-tabs.tabbar {
+  display: flex; flex-wrap: nowrap; gap: 4px; width: 100%; max-width: none; box-sizing: border-box;
+  padding: 0; margin: 0; background: none; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; height: auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.seg.act-tabs.tabbar::-webkit-scrollbar { display: none; }
+.seg.act-tabs.tabbar button {
+  position: relative; flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 7px;
+  min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px 10px 0 0; background: none; box-shadow: none;
+  color: var(--muted); font: 600 14.5px var(--font); white-space: nowrap; cursor: pointer;
+  transition: color .2s var(--ease, ease), background .2s var(--ease, ease);
+}
+.seg.act-tabs.tabbar button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.seg.act-tabs.tabbar button:active { transform: scale(.97); }
+.seg.act-tabs.tabbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.seg.act-tabs.tabbar button::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0;
+  background: var(--good); transform: scaleX(0); transition: transform .25s var(--ease, ease);
+}
+.seg.act-tabs.tabbar button.on { color: var(--ink); background: none; box-shadow: none; }
+.seg.act-tabs.tabbar button.on::after { transform: scaleX(1); }
+.seg.act-tabs.tabbar button em {
+  font-style: normal; font: 700 11.5px var(--font); font-variant-numeric: tabular-nums;
+  min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: inline-grid; place-items: center;
+  background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted);
+}
+.seg.act-tabs.tabbar button.on em { background: var(--good-soft); color: var(--good); }
+/* a gap before the less-used tabs */
+.seg.act-tabs.tabbar .tab-sep { flex: none; width: 1px; margin: 12px 6px; background: var(--line); }
+@media (max-width: 600px) {
+  .seg.act-tabs.tabbar button { min-height: 42px; padding: 0 10px; font-size: 14px; }
+}
+
+/* ---------- 2. Call them cards ---------- */
+/* the app-wide glass button look (glass.css) is not used on these cards: flat, clear buttons */
+.call-card .call-acts :is(button, a) { background-image: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: none; }
+.call-card .pc-next span { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.pcard.call-card { gap: 12px; padding: 16px 16px 14px; border-radius: 20px; }
+.call-card .pc-who .call-sub { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.call-card .call-cbchip { flex: none; font: 700 12px var(--font); padding: 4px 10px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+.call-card .call-why li.more { background: var(--raised); color: var(--muted); }
+.call-card .call-quote { padding-left: 12px; border-left: 3px solid var(--line-2); font-style: normal; color: var(--ink-2, var(--ink)); }
+.call-card .pc-next { margin: 0; }
+
+.call-card .call-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.call-card .call-acts > * { box-sizing: border-box; }
+.call-card .call-go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px;
+  border-radius: 999px; background: #1f9d55; color: #fff; font: 700 15px var(--font); text-decoration: none; border: 0;
+  transition: background .15s, transform .15s;
+}
+.call-card .call-go:hover { background: #198347; }
+.call-card .call-go:active { transform: scale(.97); }
+.call-card .call-sec {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink);
+  font: 600 14px var(--font); text-decoration: none; cursor: pointer; transition: border-color .15s, transform .15s;
+}
+.call-card .call-sec:hover { border-color: var(--ink-2, var(--muted)); }
+.call-card .call-sec:active { transform: scale(.97); }
+.call-card .call-sec:disabled { opacity: .5; cursor: default; }
+.call-card .call-skip {
+  margin-left: auto; border: 0; background: none; padding: 8px 4px; min-height: 44px;
+  color: var(--muted); font: 500 13px var(--font); cursor: pointer;
+}
+.call-card .call-skip:hover { color: var(--bad); }
+.call-card .call-nophone { color: var(--muted); font-size: 13.5px; }
+.call-card .call-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.call-card .call-undo button { border: 0; background: none; color: var(--good); font: 700 14px var(--font); cursor: pointer; min-height: 40px; padding: 0 6px; }
+
+/* phones: Call on its own row, the two others side by side, "Don't call" underneath */
+@media (max-width: 560px) {
+  .call-card .call-acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .call-card .call-go, .call-card .call-nophone { grid-column: 1 / -1; width: 100%; }
+  .call-card .call-sec { width: 100%; padding: 0 10px; }
+  .call-card .call-skip { grid-column: 1 / -1; margin: 0 auto; min-height: 36px; }
+  .call-card .call-why li:nth-child(n+2):not(.more) { display: none; }
+  .call-card .call-why li.more.phone-only { display: list-item; }
+}
+.call-card .call-why li.more.phone-only { display: none; }
+@media (max-width: 560px) { .call-card .call-why li.more.wide-only { display: none; } .call-card .call-why li.more.phone-only { display: inline-block; } }

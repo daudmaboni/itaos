@@ -15,7 +15,8 @@ import "./calls.css";    // Call them cards
 import "./island.css";   // always in the main stylesheet, loaded last so nothing out-ranks the pop-up
 import "./compact.css";  // tighter cards on phones; after the others so it wins
 import "./soft.css";
-import "./cards.css"; // follow-up cards in labelled steps (30 Nov 2026); last, so it wins
+import "./cards.css"; // follow-up cards in labelled steps (30 Nov 2026)
+import "./actions.css"; // Actions tab bar + Call them cards (5 Dec 2026); last, so it wins
 import { installPressSounds } from "./sound";
 installPressSounds();     // soft white cards + glowing green revenue card (23 Nov 2026)
 import { startPwa } from "./pwa";

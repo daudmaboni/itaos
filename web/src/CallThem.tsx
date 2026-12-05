@@ -1,7 +1,7 @@
 // "Call them" (29 Nov 2026): hot customers a phone call could close now. Kito notes the buying signals; the
 // database decides who shows up (call_candidates, migration 0090). Calling is manual: the Call button opens the
 // phone's dialer. Tapping it never counts as a call; only the result the owner taps afterwards is recorded.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase, Workspace } from "./lib";
 import { errText } from "./errText";
 import { avaText } from "./ActionBits";
@@ -99,11 +99,23 @@ export function CallCard({ r, ws, editor, T, onDone }: { r: CallRow; ws: Workspa
     if (outcome !== "sold") await onDone?.();
   }
 
+  // "Don't call" takes the card away, so it can be undone for 6 seconds before it is saved.
+  const [skipping, setSkipping] = useState(false);
+  const skipTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (skipTimer.current) window.clearTimeout(skipTimer.current); }, []);
+  function skip() {
+    setSkipping(true);
+    skipTimer.current = window.setTimeout(() => { skipTimer.current = null; void noCalls(); }, 6000);
+  }
+  function undoSkip() {
+    if (skipTimer.current) window.clearTimeout(skipTimer.current);
+    skipTimer.current = null; setSkipping(false);
+  }
   async function noCalls() {
     setBusy(true);
     const { error } = await supabase.rpc("set_no_calls", { p_contact: r.contact_id, p_value: true });
     setBusy(false);
-    if (error) setErr(errText(error)); else await onDone?.();
+    if (error) { setErr(errText(error)); setSkipping(false); } else await onDone?.();
   }
 
   if (done === "sold") return (
@@ -111,6 +123,13 @@ export function CallCard({ r, ws, editor, T, onDone }: { r: CallRow; ws: Workspa
       <p className="pc-sum"><b>{name}</b>: {T("great! Record the order in the chat so it counts as a sale.", "safi! Rekodi oda kwenye chat ili ihesabiwe kama mauzo.")}</p>
       <div className="pc-row"><a className="pc-take" href={"#chats/ids=" + r.conversation_id}>{T("Record the order", "Rekodi oda")}</a>
         <button className="linkish small" onClick={() => void onDone?.()}>{T("Later", "Baadaye")}</button></div>
+    </div>
+  );
+
+  if (skipping) return (
+    <div className="pcard pq call-card">
+      <div className="call-undo" role="status"><span>{T(`You won't be asked to call ${name}.`, `Hutaombwa kumpigia ${name}.`)}</span>
+        <button type="button" onClick={undoSkip}>{T("Undo", "Rudisha")}</button></div>
     </div>
   );
 
@@ -126,9 +145,14 @@ export function CallCard({ r, ws, editor, T, onDone }: { r: CallRow; ws: Workspa
             {r.last_outcome === "no_answer" ? T(" · didn't answer last time", " · hakupokea mara iliyopita") : ""}
           </span>
         </div>
-        <span className={"chip " + (r.state === "callback" ? "" : "ok")}>{r.state === "callback" ? T("Callback", "Mpigie tena") : T("Call", "Piga")}</span>
+        {r.state === "callback" && <span className="call-cbchip">{T("Callback", "Mpigie tena")}</span>}
       </div>
-      {sigs.length > 0 && <ul className="call-why">{sigs.map((s) => <li key={s}>{T(...SIGNAL_TEXT[s])}</li>)}{r.voice && <li className="muted">{T("Sends voice notes: happy to talk", "Hutuma voice notes: yuko tayari kuongea")}</li>}</ul>}
+      {sigs.length > 0 && <ul className="call-why" title={sigs.map((s) => T(...SIGNAL_TEXT[s])).join(" · ")}>
+        {sigs.slice(0, 3).map((s) => <li key={s}>{T(...SIGNAL_TEXT[s])}</li>)}
+        {sigs.length > 3 && <li className="more wide-only">+{sigs.length - 3}</li>}
+        {sigs.length > 1 && <li className="more phone-only">+{sigs.length - 1}</li>}
+      </ul>}
+      {r.voice && <p className="small muted" style={{ margin: 0 }}>{T("Sends voice notes: happy to talk", "Hutuma voice notes: yuko tayari kuongea")}</p>}
       {r.quote && <p className="call-quote">“{r.quote}”</p>}
       {r.opening && <div className="pc-next"><b>{T("Say", "Sema")}</b><span>{r.opening}</span></div>}
       {late && <p className="small muted call-late">{T("It's late. Best to call after 7am.", "Ni usiku. Bora umpigie baada ya saa moja asubuhi.")}</p>}
@@ -153,12 +177,14 @@ export function CallCard({ r, ws, editor, T, onDone }: { r: CallRow; ws: Workspa
           <button className="linkish small" onClick={() => { setAsking(false); setCbAt(null); }}>{T("Not now", "Si sasa")}</button>
         </div>
       ) : (
-        <div className="pc-row">
-          {tel ? <a className="pc-take call-btn" href={"tel:" + tel} onClick={() => setTimeout(() => setAsking(true), 600)}>{T("Call", "Piga simu")}</a>
-            : <span className="small muted">{T("No phone number", "Hakuna namba")}</span>}
-          {editor && <button className="linkish small" onClick={() => setAsking(true)}>{T("I called", "Nimempigia")}</button>}
-          <a className="pc-open small" href={"#chats/ids=" + r.conversation_id}>{T("Open chat", "Fungua chat")} →</a>
-          {editor && <button className="linkish small muted" disabled={busy} onClick={() => void noCalls()} title={T("This customer asked not to be called", "Mteja huyu aliomba asipigiwe")}>{T("Don't call", "Usimpigie")}</button>}
+        <div className="call-acts">
+          {tel ? <a className="call-go" href={"tel:" + tel} onClick={() => setTimeout(() => setAsking(true), 600)}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" /></svg>
+              {T("Call", "Piga simu")}</a>
+            : <span className="call-nophone">{T("No phone number", "Hakuna namba")}</span>}
+          {editor && <button type="button" className="call-sec" onClick={() => setAsking(true)}>{T("I called", "Nimempigia")}</button>}
+          <a className="call-sec" href={"#chats/ids=" + r.conversation_id}>{T("Open chat", "Fungua chat")}</a>
+          {editor && <button type="button" className="call-skip" disabled={busy} onClick={skip} title={T("This customer asked not to be called", "Mteja huyu aliomba asipigiwe")}>{T("Don't call", "Usimpigie")}</button>}
         </div>
       )}
     </div>
