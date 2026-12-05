@@ -258,6 +258,7 @@ export default function App() {
           <ProfileMenu ws={ws} staff={!!isPlatformAdmin} language={langPill ?? ws.language} onLanguage={setLanguage} />
         </div>
       </header>
+      <SideNav view={view} sw={ws.language === "sw"} badges={badges} ws={ws} theme={theme} onTheme={setThemeFrom} />
       <Island ws={ws} />
       <BottomNav view={view} sw={ws.language === "sw"} badges={badges} />
       <UndoToast />
@@ -821,4 +822,159 @@ export function BottomNav({ view, sw, badges }: { view: View; sw: boolean; badge
 
 function Ico({ d, w = 2 }: { d: string; w?: number }) {
   return <svg className="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+}
+
+/* ── Glass sidebar for computers (5 Dec 2026, from the @clevr_ai "Glass Sidebar" reel) ──
+   Wide screens only (≥1100px; narrower computers keep the top bar, phones keep the bottom bar).
+   Two states, remembered on the device: a slim icon rail, or the full panel with names, counts and groups.
+   In the rail, hovering an icon shows its name and count. Sales and Ads fold open like the reel's
+   "Projects" group and open by themselves while one of their pages is on screen. The lit item uses the
+   nav colour of this visit (green or black), so the nav still stands out from the page. */
+const SIDE_KEY = "itaos-side-collapsed";
+const SIDE_MQ = "(min-width: 1100px)";
+type SideItem = { v: View; label: string; ico: JSX.Element; badge?: ReturnType<typeof chatsBadge>; kids?: [View, string][] };
+
+export function SideNav({ view, sw, badges, ws, theme, onTheme }: { view: View; sw: boolean; badges: Badges; ws: Workspace; theme: ThemeMode; onTheme: (t: ThemeMode, from?: HTMLElement | null) => void }) {
+  const L = (en: string, s: string) => (sw ? s : en);
+  const [wide, setWide] = useState(() => window.matchMedia(SIDE_MQ).matches);
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(SIDE_KEY) === "1"; } catch { return false; } });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [tip, setTip] = useState<{ text: string; n?: number; top: number } | null>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia(SIDE_MQ);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  // The page makes room for the sidebar through classes on <html> (sidenav.css).
+  useEffect(() => {
+    const h = document.documentElement;
+    h.classList.toggle("has-side", wide);
+    h.classList.toggle("side-rail", wide && collapsed);
+    return () => { h.classList.remove("has-side", "side-rail"); };
+  }, [wide, collapsed]);
+  // ⌘K / Ctrl+K opens Ask Kito from anywhere, like the reel's search box.
+  useEffect(() => {
+    if (!wide) return;
+    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (viewFromHash() !== "kito") location.hash = "#kito"; } };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [wide]);
+  useEffect(() => { setTip(null); }, [view, collapsed]);
+  if (!wide) return null;
+
+  const flip = () => {
+    const n = !collapsed;
+    setCollapsed(n);
+    try { localStorage.setItem(SIDE_KEY, n ? "1" : "0"); } catch { /* storage blocked */ }
+  };
+  const act = actionsBadge(badges, sw);
+  const main: SideItem[] = [
+    { v: "dashboard", label: "Dashboard", ico: <Ico d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /> },
+    { v: "chats", label: "Chats", ico: <Ico d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />, badge: chatsBadge(badges, sw) },
+    { v: "actions", label: L("Actions", "Vitendo"), ico: <Ico d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />, badge: act },
+  ];
+  const work: SideItem[] = [
+    { v: "buyers", label: L("Sales", "Mauzo"), ico: <Ico d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H6M9 21h.01M18 21h.01" />,
+      kids: [["buyers", L("Buyers", "Wanunuzi")], ["receipts", L("Find a payment", "Tafuta malipo")], ["products", L("My products", "Bidhaa zangu")]] },
+    { v: "ads", label: L("Ads", "Matangazo"), ico: <Ico d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />,
+      kids: [["ads", L("Ads", "Matangazo")], ["posts", L("Posts", "Post")]] },
+    { v: "why", label: L("Why people didn't buy", "Kwa nini hawakununua"), ico: <Ico d="M3 12h4l3-8 4 16 3-8h4" /> },
+    { v: "connect", label: L("Connections", "Miunganisho"), ico: <Ico d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /> },
+    { v: "settings", label: L("Settings", "Mipangilio"), ico: <GearIcon /> },
+  ];
+  const inGroup = (it: SideItem) => !!it.kids?.some(([k]) => k === view);
+  const isOn = (it: SideItem) => it.v === view || inGroup(it) || (it.v === "actions" && view === "attention") || (it.v === "why" && view === "report");
+  const groupOpen = (it: SideItem) => openGroups[it.v] ?? inGroup(it);
+  const href = (it: SideItem) => "#" + (it.v === "buyers" ? lastSales() : it.v);
+  const showTip = (e: React.MouseEvent<HTMLElement>, text: string, n?: number) => {
+    if (!collapsed) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ text, n, top: r.top + r.height / 2 });
+  };
+  const go = () => window.scrollTo({ top: 0 });
+
+  const row = (it: SideItem) => {
+    const on = isOn(it);
+    const b = it.badge;
+    const open = groupOpen(it);
+    return (
+      <li key={it.v}>
+        <div className={"sn-row" + (on ? " on" : "")}>
+          <a className="sn-item" href={href(it)} aria-current={on ? "page" : undefined} aria-label={collapsed ? it.label : undefined}
+            onClick={go} onMouseEnter={(e) => showTip(e, it.label, b?.n)} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e as any, it.label, b?.n)} onBlur={() => setTip(null)}>
+            <span className="sn-ico">{it.ico}{collapsed && b && <i className={"sn-dot " + b.tone} aria-hidden="true" />}</span>
+            <span className="sn-label">{it.label}</span>
+            {!collapsed && b && <span className={"sn-count " + b.tone} title={b.title}>{b.n > 99 ? "99+" : b.n}</span>}
+          </a>
+          {it.kids && !collapsed && (
+            <button type="button" className={"sn-fold" + (open ? " open" : "")} aria-expanded={open} aria-label={(open ? L("Close ", "Funga ") : L("Open ", "Fungua ")) + it.label}
+              onClick={() => setOpenGroups((g) => ({ ...g, [it.v]: !open }))}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          )}
+        </div>
+        {it.kids && !collapsed && (
+          <div className={"sn-kids" + (open ? " open" : "")} {...((open ? {} : { inert: "" }) as any)}>
+            <ul>
+              {it.kids.map(([k, label]) => (
+                <li key={k}><a href={"#" + k} className={"sn-kid" + (view === k ? " on" : "")} aria-current={view === k ? "page" : undefined} onClick={go}><i aria-hidden="true" />{label}</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const dark = theme !== "light";
+  return (
+    <aside className={"sidenav" + (collapsed ? " rail" : "")} data-tone={NAV_TONE} aria-label={L("Sections", "Sehemu")}>
+      <div className="sn-head">
+        <a className="sn-brand" href="#dashboard" onClick={go} aria-label="itaOS, go to dashboard"><Logo size={34} />
+          <span className="sn-brand-text"><b>itaOS</b><span title={ws.name}>{ws.name}</span></span>
+        </a>
+        <button ref={toggleRef} type="button" className="sn-toggle" onClick={flip}
+          aria-label={collapsed ? L("Open the side menu", "Fungua menyu") : L("Close the side menu", "Funga menyu")}
+          onMouseEnter={(e) => showTip(e, L("Expand", "Panua"))} onMouseLeave={() => setTip(null)}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
+      </div>
+
+      <a className={"sn-ask" + (view === "kito" ? " on" : "")} href="#kito" onClick={go}
+        onMouseEnter={(e) => showTip(e, L("Ask Kito", "Muulize Kito"))} onMouseLeave={() => setTip(null)} aria-label={L("Ask Kito", "Muulize Kito")}>
+        <span className="sn-ico"><KitoLogo size={20} compact /></span>
+        <span className="sn-label">{L("Ask Kito…", "Muulize Kito…")}</span>
+        <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+      </a>
+
+      <div className="sn-scroll">
+        <p className="sn-sec">{L("Main", "Kuu")}</p>
+        <ul className="sn-list">{main.map(row)}</ul>
+        <p className="sn-sec">{L("Business", "Biashara")}</p>
+        <ul className="sn-list">{work.map(row)}</ul>
+      </div>
+
+      <div className="sn-foot">
+        <button type="button" className="sn-night" role="switch" aria-checked={dark}
+          onClick={(e) => onTheme(dark ? "light" : "graphite", e.currentTarget)}
+          onMouseEnter={(e) => showTip(e, dark ? L("Dark mode · on", "Hali ya giza · imewashwa") : L("Dark mode · off", "Hali ya giza · imezimwa"))} onMouseLeave={() => setTip(null)}
+          aria-label={L("Dark mode", "Hali ya giza")}>
+          <span className="sn-ico"><Ico d={dark ? "M12 3a6 6 0 0 0 9 7.8A9 9 0 1 1 12 3z" : "M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"} /></span>
+          <span className="sn-label">{L("Dark mode", "Hali ya giza")}</span>
+          <span className="sn-switch" aria-hidden="true"><i /></span>
+        </button>
+        <a className={"sn-who" + (view === "settings" ? " on" : "")} href="#settings" onClick={go}
+          onMouseEnter={(e) => showTip(e, ws.name)} onMouseLeave={() => setTip(null)} aria-label={ws.name + ", " + L("settings", "mipangilio")}>
+          <span className="sn-av">{(ws.name.trim()[0] ?? "?").toUpperCase()}<i /></span>
+          <span className="sn-label"><b>{ws.name}</b><span>{ws.role === "owner" ? L("Owner", "Mmiliki") : ws.role === "admin" ? "Admin" : ws.role === "viewer" ? L("Viewer", "Mtazamaji") : L("Team", "Timu")}</span></span>
+        </a>
+      </div>
+
+      {tip && collapsed && createPortal(
+        <div className="sn-tip" style={{ top: tip.top }} role="tooltip">{tip.text}{tip.n ? <b>{tip.n > 99 ? "99+" : tip.n}</b> : null}</div>, document.body)}
+    </aside>
+  );
 }
