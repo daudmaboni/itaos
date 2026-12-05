@@ -40,7 +40,7 @@ export type FunnelMetrics = {
 };
 
 export const DEFINITIONS: Record<string, { en: string; sw: string }> = {
-  spend: { en: "Ad spend reported by Meta for the ads in this period.", sw: "Matumizi ya matangazo kama Meta inavyoripoti kwa kipindi hiki." },
+  spend: { en: "Ad spend reported by Meta for the ads in this period, plus your VAT and card charges % (Settings → Rates).", sw: "Matumizi ya matangazo kama Meta inavyoripoti kwa kipindi hiki, pamoja na % ya VAT na makato ya kadi (Mipangilio → Viwango)." },
   platformConversations: { en: "Messaging conversations started, as reported by Meta Ads Manager.", sw: "Mazungumzo yaliyoanza kama Meta Ads Manager inavyoripoti." },
   chats: { en: "WhatsApp chats whose first message is in this period (observed by itaOS).", sw: "Chats za WhatsApp zilizoanza kipindi hiki (zimeonekana na itaOS)." },
   adChats: { en: "Chats that carried a Meta ad referral (matched, not proof the ad caused anything).", sw: "Chats zilizokuja na referral ya tangazo (zimeunganishwa, si uthibitisho)." },

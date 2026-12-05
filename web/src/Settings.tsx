@@ -380,6 +380,7 @@ function Rates({ ws, onWs, T }: { ws: Workspace; onWs: (w: Workspace) => void; T
   const [win, setWin] = useState(String(ws.conversion_window_days ?? 30));
   const [tz, setTz] = useState(ws.timezone ?? "Africa/Dar_es_Salaam");
   const [unitCost, setUnitCost] = useState(moneyText(ws.unit_cost));
+  const [tax, setTax] = useState(String(ws.ad_tax_pct ?? 18));
   const { msg, busy, save } = useSave(ws, onWs);
   const manager = canManage(ws);
   // fx_rate is always "1 ad-currency unit (USD) = N shillings", whatever the sales currency is set to.
@@ -391,10 +392,12 @@ function Rates({ ws, onWs, T }: { ws: Workspace; onWs: (w: Workspace) => void; T
     const h = Number(hours), w = Number(win);
     const uc = unitCost.trim() === "" ? null : Number(unitCost.replace(/[^\d.]/g, ""));
     if (uc !== null && !(uc >= 0 && isFinite(uc))) { shake(e.currentTarget); return; }
+    const tx = Number(tax.replace(",", "."));
+    if (tax.trim() === "" || !(tx >= 0 && tx <= 50)) { shake(e.currentTarget); return; }
     if ((!auto && v !== null && !(v > 0)) || !(h >= 1 && h <= 720) || !(w >= 1 && w <= 180)) { shake(e.currentTarget); return; }
     try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { shake(e.currentTarget); return; }
     const fx = auto ? { fx_auto: true } : { fx_auto: false, fx_rate: v, fx_source: "manual", fx_updated_at: new Date().toISOString() };
-    const ok = await save({ ...fx, follow_up_hours: h, conversion_window_days: w, timezone: tz, unit_cost: uc }, e.currentTarget, T("Saved. Reports now use these rules.", "Imehifadhiwa. Ripoti sasa zinatumia kanuni hizi."));
+    const ok = await save({ ...fx, follow_up_hours: h, conversion_window_days: w, timezone: tz, unit_cost: uc, ad_tax_pct: tx }, e.currentTarget, T("Saved. Reports now use these rules.", "Imehifadhiwa. Ripoti sasa zinatumia kanuni hizi."));
     if (ok && auto && ws.fx_auto === false) refreshRate();
   }
   /** Ask the server for today's rate (only works while the rate is automatic). */
@@ -430,6 +433,9 @@ function Rates({ ws, onWs, T }: { ws: Workspace; onWs: (w: Workspace) => void; T
           <div className="row" style={{ marginTop: 6 }}><input id="s-fx" inputMode="decimal" style={{ width: 160 }} placeholder="e.g. 2600" value={rate} disabled={!manager} onChange={moneyInput(setRate)} /><span>{fxTo}</span></div>
         )}
         {fxErr && <span className="small err">{fxErr}</span>}
+      </Field>
+      <Field id="s-tax" label={T("VAT and card charges on ads (%)", "VAT na makato ya kadi kwenye matangazo (%)")} hint={T("Meta's figures leave out the 18% VAT it adds to your bill, and your bank or M-Pesa takes its own charge when you pay. itaOS adds this percentage to every ad spend figure: cost per sale, return on ads and Ad money all use it. 18 = VAT only. Add your bank's charge if you know it, e.g. 20.", "Takwimu za Meta haziweki VAT ya 18% inayoongezwa kwenye bili yako, na benki au M-Pesa hukata makato yao unapolipa. itaOS inaongeza asilimia hii kwenye kila matumizi ya matangazo: gharama kwa mauzo, mapato kwa tangazo na Ad money zote zinaitumia. 18 = VAT peke yake. Ongeza makato ya benki yako ukiyajua, mfano 20.")}>
+        <div className="row"><input id="s-tax" inputMode="decimal" style={{ width: 100 }} value={tax} disabled={!manager} onChange={(e) => setTax(e.target.value.replace(/[^\d.,]/g, ""))} /><span>%</span></div>
       </Field>
       <Field id="s-uc" label={T(`Default cost per order (${ws.currency})`, `Gharama ya kawaida kwa oda (${ws.currency})`)} hint={T("Product + delivery for a typical order. Used only for orders where you didn't pick products or type a cost, and the profit card then says \"estimated\". Leave empty if every order costs something different (e.g. phones).", "Bidhaa + usafiri kwa oda ya kawaida. Inatumika tu kwa oda ambazo hukuchagua bidhaa wala kuandika gharama, na kadi ya faida itasema \"makadirio\". Acha wazi kama kila oda ina gharama tofauti (mf. simu).")}>
         <input id="s-uc" inputMode="decimal" style={{ width: 160 }} placeholder={T("e.g. 10000", "mf. 10000")} value={unitCost} disabled={!manager} onChange={moneyInput(setUnitCost)} />

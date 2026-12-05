@@ -36,7 +36,8 @@ async function syncWindow(db: ReturnType<typeof admin>, conn: any, token: string
       });
       const conv = (r.actions ?? []).filter((a: any) => MSG_ACTIONS.has(a.action_type)).reduce((s: number, a: any) => s + Number(a.value || 0), 0);
       ins.push({
-        workspace_id: conn.workspace_id, ad_id: r.ad_id, day: r.date_start, spend: Number(r.spend || 0),
+        // spend_meta = Meta's own figure; the database adds the business's VAT + charges % into spend (0095).
+        workspace_id: conn.workspace_id, ad_id: r.ad_id, day: r.date_start, spend_meta: Number(r.spend || 0),
         currency: r.account_currency ?? "TZS", impressions: Number(r.impressions || 0), reach: Number(r.reach || 0),
         clicks: Number(r.clicks || 0), messaging_conversations: conv, raw: r, synced_at: new Date().toISOString(),
       });
