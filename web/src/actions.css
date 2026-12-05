@@ -131,3 +131,17 @@ textarea { resize: none; }
 @media (min-width: 900px) {
   .chat-ovl-box.inbox.frame { height: min(900px, calc(100dvh - 48px)); min-height: 0; }
 }
+
+/* ---------- 6. One font everywhere (5 Dec 2026) ----------
+   Every page except Chats has .dash-ia, which sets the app font (dashboard.css; Geist in the graphite dark,
+   graphite.css; the font picked in Settings wins, mobile.css). The Chats page (and its open conversation) didn't,
+   so its text came out in a different font from the rest of the app. Same rules here for the Chats page. */
+.shell.view-chats {
+  --font: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif; --display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font);
+}
+:root[data-dark="graphite"]:not([data-theme="light"]) .shell.view-chats {
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif; --display: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html[data-font="urbanist"] .shell.view-chats, html[data-font="inter"] .shell.view-chats { --font: inherit; }
+.shell.view-chats :is(.wa-pane, .wa-bub, .wa-thread, .wa-head, textarea, input, button) { font-family: var(--font); }
