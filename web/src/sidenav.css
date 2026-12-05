@@ -142,3 +142,23 @@ html.glass-lite .sidenav { -webkit-backdrop-filter: none; backdrop-filter: none;
   .sn-tip { animation: none; }
 }
 .sn-kids:not(.open) > ul { padding-top: 0; padding-bottom: 0; } /* a closed group takes no room */
+
+/* Short windows (laptops, a browser with its bars open): everything tightens so the whole sidebar fits the
+   window height; on very short windows the middle list scrolls and the head and footer stay put. */
+.sidenav { max-height: calc(100dvh - 2 * var(--sn-gap)); box-sizing: border-box; }
+@media (max-height: 820px) {
+  html.has-side { --sn-gap: 10px; }
+  .sidenav { padding-top: 10px; padding-bottom: 8px; gap: 6px; }
+  .sn-item, .sn-ask, .sidenav .sn-night { height: 34px; }
+  .sn-kid { height: 28px; }
+  .sn-sec { margin: 8px 10px 4px; }
+  .sidenav.rail .sn-sec { margin: 8px 12px 7px; }
+  .sn-who { padding: 4px 6px; }
+  .sn-av { width: 30px; height: 30px; }
+  .sn-foot { padding-top: 6px; gap: 2px; }
+}
+@media (max-height: 640px) {
+  .sn-item, .sn-ask, .sidenav .sn-night { height: 30px; }
+  .sn-sec { margin: 4px 10px 2px; }
+  .sidenav.rail .sn-sec { margin: 5px 12px 4px; }
+}

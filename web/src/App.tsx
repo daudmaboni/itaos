@@ -930,7 +930,10 @@ export function SideNav({ view, sw, badges, ws, theme, onTheme }: { view: View; 
   };
 
   const dark = theme !== "light";
-  return (
+  // Drawn straight into <body>, not inside .shell: the shell's entrance animation gives it a transform, and a
+  // fixed element inside a transformed one is pinned to that element instead of the window, so the sidebar
+  // stretched to the full page height and its bottom (dark mode, business row) fell below the screen.
+  return createPortal(
     <aside className={"sidenav" + (collapsed ? " rail" : "")} data-tone={NAV_TONE} aria-label={L("Sections", "Sehemu")}>
       <div className="sn-head">
         <a className="sn-brand" href="#dashboard" onClick={go} aria-label="itaOS, go to dashboard"><Logo size={34} />
@@ -975,6 +978,5 @@ export function SideNav({ view, sw, badges, ws, theme, onTheme }: { view: View; 
 
       {tip && collapsed && createPortal(
         <div className="sn-tip" style={{ top: tip.top }} role="tooltip">{tip.text}{tip.n ? <b>{tip.n > 99 ? "99+" : tip.n}</b> : null}</div>, document.body)}
-    </aside>
-  );
+    </aside>, document.body);
 }
