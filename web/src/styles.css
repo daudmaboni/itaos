@@ -1459,7 +1459,7 @@ button.wa-side-btn svg { flex: none; opacity: .8; }
    status and Kito's note together on the second line, a small "Ad" tag instead of the long ad pill ===== */
 .cc-adtag { display: none; }
 /* "Who to call" (5 Dec): the Call label on a customer's card, shown everywhere */
-.cc-call { display: inline-block; flex: none; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--good-soft); color: var(--good); white-space: nowrap; }
+.cc-call { display: inline-block; flex: none; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bad-soft); color: var(--bad); white-space: nowrap; }
 @media (min-width: 900px) {
   .chats .inbox.frame, .chats .inbox.frame.has-pane { grid-template-columns: 380px minmax(0, 1fr); }
   .chats .inbox.frame .cc-top { grid-template-columns: 44px 1fr; align-items: center; padding: 10px 12px; }

@@ -145,3 +145,6 @@ textarea { resize: none; }
 }
 html[data-font="urbanist"] .shell.view-chats, html[data-font="inter"] .shell.view-chats { --font: inherit; }
 .shell.view-chats :is(.wa-pane, .wa-bub, .wa-thread, .wa-head, textarea, input, button) { font-family: var(--font); }
+
+/* ---------- 7. The Call label is red (5 Dec 2026): someone to phone is the most important thing on the card ---------- */
+.cc-call { background: var(--bad-soft); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); padding: 1px 8px; }
