@@ -11,7 +11,7 @@
 -- The 29 Nov buying signals keep their own rules (hot, quiet 2 h – 3 days); either rule is enough.
 --
 -- "Already called" without tapping anything: each business lists its own words (Settings → How itaOS reads
--- your chats). A short message the business sends (≤160 characters) containing one of them, e.g.
+-- your chats). A message the business sends (any length since 0092) containing one of them, e.g.
 -- "Karibu Ndugu ☑️", counts as "called, we talked". Default: ✔️ and ☑️. The customer comes back on the list
 -- only after writing again, and not within 48 hours of that call.
 
