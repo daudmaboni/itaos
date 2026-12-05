@@ -62,3 +62,8 @@ describe("Today with calls", () => {
     expect(items.map((i) => i.kind + ":" + i.id)).toEqual(["reply:w1", "call:c1", "call:c2"]);
   });
 });
+
+describe("who to call (5 Dec)", () => {
+  it("ranks 'explained their problem' and 'asked for help' after a call request, before bargaining", () =>
+    expect(orderedSignals(["bargained", "asked_help", "described_problem", "wants_call"])).toEqual(["wants_call", "described_problem", "asked_help", "bargained"]));
+});

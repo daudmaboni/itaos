@@ -31,6 +31,13 @@ export function useCalls(ws: Workspace, bump = 0): { rows: CallRow[] | null; err
   return { rows, err, reload: () => setTick((t) => t + 1) };
 }
 
+/** The Call label: this customer should get a phone call now (call_candidates). The reason is in the tooltip. */
+export function CallTag({ c, T }: { c: CallRow; T: TFn }) {
+  const why = orderedSignals(c.signals).map((k) => T(...SIGNAL_TEXT[k])).join(" · ");
+  const tip = c.state === "callback" ? T("Call back now: you booked this", "Mpigie sasa: uliweka muda huu") : why || T("Call this customer", "Mpigie mteja huyu");
+  return <span className="cc-call" title={c.quote ? `${tip}\n“${c.quote}”` : tip}>📞 {c.state === "callback" ? T("Call back", "Mpigie tena") : T("Call", "Mpigie")}</span>;
+}
+
 /** Actions → Call them. */
 export function CallList({ ws, editor, onCount }: { ws: Workspace; editor: boolean; onCount?: (n: number) => void }) {
   const T: TFn = (en, sw) => (ws.language === "sw" ? sw : en);

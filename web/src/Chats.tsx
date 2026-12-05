@@ -16,6 +16,8 @@ import { KitoLogo } from "./Logo";
 import { KitoLoader } from "./KitoLoader";
 import { Source, Run, Lite, Tr, timeGroup, waLink, agoT, statusOf, kitoStale, interest, phoneOf, nameOf, fromOf, lostWhy } from "./chatParts";
 import { ChatPane, PartyHint, prefetchMsgs } from "./ChatPane";
+import { useCalls, CallTag } from "./CallThem";
+import type { CallRow } from "./calls";
 export { timeGroup, waLink } from "./chatParts";
 
 import { PAGE, views, getSnap, setSnap, viewKeyOf, chatsRange, narrowChats, sortFollow, isFresh, type Filter } from "./chatsCache";
@@ -92,6 +94,9 @@ export default function Chats({ ws }: { ws: Workspace }) {
   const [rechecking, setRechecking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [note, setNote] = useState("");
+  // "Who to call" (0091): customers to phone get a Call label on their card. Same list as Today → Call them.
+  const { rows: callRows } = useCalls(ws);
+  const toCall = new Map((callRows ?? []).map((c) => [c.conversation_id, c]));
   const [err, setErr] = useState("");
   const lang = ws.language;
   const T: Tr = (en, sw) => (lang === "sw" ? sw : en);
@@ -469,7 +474,7 @@ export default function Chats({ ws }: { ws: Workspace }) {
               <div key={r.id} style={{ display: "contents" }}>
                 {head && <h3 className="cc-group">{g}</h3>}
                 <Card r={r} ws={ws} T={T} paidAt={filter === "sold" ? when(r) : null} adName={r.ad_id ? adNames[r.ad_id] : undefined} phone={phoneOf(phones[r.contact_id])}
-                  task={tasks[r.id]} selected={openId === r.id} onOpen={(c) => { setOpenId(r.id); setOpenConfirm(!!c); }} onChange={refreshQuiet} />
+                  task={tasks[r.id]} call={toCall.get(r.id)} selected={openId === r.id} onOpen={(c) => { setOpenId(r.id); setOpenConfirm(!!c); }} onChange={refreshQuiet} />
               </div>
             );
           })}
@@ -538,7 +543,7 @@ export default function Chats({ ws }: { ws: Workspace }) {
 }
 
 /** One customer in the list. Clicking it opens the chat on the right (full screen on a phone). */
-function Card({ r, ws, T, paidAt, adName, phone, task, selected, onOpen, onChange }: { r: Outcome; ws: Workspace; T: Tr; paidAt?: string | null; adName?: string; phone: string | null; task?: Task; selected: boolean; onOpen: (confirm?: boolean) => void; onChange: () => void }) {
+function Card({ r, ws, T, paidAt, adName, phone, task, call, selected, onOpen, onChange }: { r: Outcome; ws: Workspace; T: Tr; paidAt?: string | null; adName?: string; phone: string | null; task?: Task; call?: CallRow; selected: boolean; onOpen: (confirm?: boolean) => void; onChange: () => void }) {
   const editor = canEdit(ws);
   const st = statusOf(r, T, ws.currency);
   const temp = interest(r);
@@ -558,6 +563,7 @@ function Card({ r, ws, T, paidAt, adName, phone, task, selected, onOpen, onChang
         <div className="cc-main">
           <div className="cc-line1">
             <b className="cc-name">{name}</b>
+            {call && <CallTag c={call} T={T} />}
             {r.source === "ad" && <span className="cc-adtag" title={fromOf(r, T, adName)}>{T("Ad", "Tangazo")}</span>}
             {/* On Bought the list is grouped by the day they paid, so the time says when they paid (25 Nov 2026):
                 a buyer who paid on Monday and wrote again this morning used to read "7 h ago" under "Earlier this week". */}

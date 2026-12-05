@@ -11,7 +11,7 @@ export type CallRow = {
 export type Outcome = "sold" | "talked" | "callback" | "no_answer" | "not_interested" | "wrong_number";
 
 /** Strongest first: the order the reasons are shown in, and how the list is ranked. */
-export const SIGNAL_ORDER = ["promised_pay", "asked_payment", "wants_call", "bargained", "asked_delivery", "gave_location", "bigger_package", "has_doubts"] as const;
+export const SIGNAL_ORDER = ["promised_pay", "asked_payment", "wants_call", "described_problem", "asked_help", "bargained", "asked_delivery", "gave_location", "bigger_package", "has_doubts"] as const;
 
 export const SIGNAL_TEXT: Record<string, [string, string]> = {
   promised_pay: ["Promised to pay, hasn't paid", "Aliahidi kulipa, bado hajalipa"],
@@ -22,6 +22,8 @@ export const SIGNAL_TEXT: Record<string, [string, string]> = {
   gave_location: ["Gave their location", "Alitaja mahali alipo"],
   bigger_package: ["Asked about a bigger package", "Aliuliza kifurushi kikubwa"],
   has_doubts: ["Has doubts a call can clear", "Ana wasiwasi, simu itasaidia"],
+  described_problem: ["Explained their problem", "Ameelezea changamoto yake"],
+  asked_help: ["Asked for help or an explanation", "Ameomba msaada au maelezo"],
 };
 
 const strength = (s: string) => { const i = (SIGNAL_ORDER as readonly string[]).indexOf(s); return i < 0 ? 99 : i; };

@@ -224,13 +224,14 @@ function ChatRules({ ws, onWs, T }: { ws: Workspace; onWs: (w: Workspace) => voi
   const [deliv, setDeliv] = useState(lines(ws.rule_delivered_texts));
   const [tick, setTick] = useState(!!ws.rule_owner_tick);
   const [recv, setRecv] = useState(lines(ws.rule_received_texts));
+  const [called, setCalled] = useState(lines(ws.rule_called_texts ?? ["✔️", "☑️"]));
   const { msg, busy, save } = useSave(ws, onWs);
   const manager = canManage(ws);
   const list = (v: string, max: number) => [...new Set(v.split("\n").map((x) => x.trim().slice(0, 200)).filter(Boolean))].slice(0, max);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     await save({ rule_ad_texts: list(ad, 20), rule_loc_question: list(locQ, 10), rule_loc_reply: list(locR, 10), rule_paid_texts: list(paid, 10),
-                 rule_delivered_texts: list(deliv, 15), rule_received_texts: list(recv, 10), rule_owner_tick: tick, rules_reviewed_at: new Date().toISOString() },
+                 rule_delivered_texts: list(deliv, 15), rule_received_texts: list(recv, 10), rule_called_texts: list(called, 10), rule_owner_tick: tick, rules_reviewed_at: new Date().toISOString() },
       e.currentTarget, T("Saved. New messages are read with these rules.", "Imehifadhiwa. Jumbe mpya zinasomwa kwa kanuni hizi."));
   }
   const area = { rows: 3, style: { width: "100%", maxWidth: 520, fontFamily: "inherit" }, disabled: !manager };
@@ -254,6 +255,9 @@ function ChatRules({ ws, onWs, T }: { ws: Workspace; onWs: (w: Workspace) => voi
       </Field>
       <Field id="r-rc" label={T("Your words for \"I've received the money\"", "Maneno yako ya \"nimepokea pesa\"")} hint={T("For customers who pay at your office, in cash, or when you check your wallet yourself, with no screenshot. Any message you send with these words records a paid sale straight away. Put the price in the same message (e.g. \"Tumepokea malipo 205,000\"), or itaOS uses the last price you sent them. Leave empty if you don't use this.", "Kwa wateja wanaolipa ofisini, kwa pesa taslimu, au ukiangalia mwenyewe kwenye wallet, bila screenshot. Ujumbe wowote utakaotuma wenye maneno haya unarekodi mauzo yaliyolipwa papo hapo. Weka bei kwenye ujumbe huo huo (mf. \"Tumepokea malipo 205,000\"), la sivyo itaOS inatumia bei ya mwisho uliyowatumia. Acha wazi kama hutumii hili.")}>
         <textarea id="r-rc" {...area} rows={2} value={recv} placeholder={T("e.g. Tumepokea malipo", "mf. Tumepokea malipo")} onChange={(e) => setRecv(e.target.value)} />
+      </Field>
+      <Field id="r-cl" label={T("Your words for \"I've called this customer\"", "Maneno yako ya \"nimeshampigia mteja huyu\"")} hint={T("After you phone a customer, send them a short message with one of these (e.g. \"Karibu Ndugu ☑️\"). itaOS then takes the Call label off them, with nothing to tap. A tick on its own line works too. Only short messages count (up to 160 letters), so a price list ending in ☑️ doesn't. One per line.", "Ukishampigia mteja, mtumie ujumbe mfupi wenye mojawapo ya haya (mf. \"Karibu Ndugu ☑️\"). itaOS inaondoa alama ya Mpigie, bila kubonyeza chochote. Tiki peke yake kwenye mstari inatosha. Jumbe fupi tu zinahesabika (hadi herufi 160), kwa hiyo orodha ya bei yenye ☑️ mwishoni haihesabiki. Moja kwa kila mstari.")}>
+        <textarea id="r-cl" {...area} rows={2} value={called} placeholder={T("e.g. ☑️", "mf. ☑️")} onChange={(e) => setCalled(e.target.value)} />
       </Field>
       <div className="field">
         <label className="row" style={{ gap: 10, cursor: manager ? "pointer" : "default", alignItems: "flex-start" }}>
