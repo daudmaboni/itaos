@@ -162,3 +162,6 @@ html.glass-lite .sidenav { -webkit-backdrop-filter: none; backdrop-filter: none;
   .sn-sec { margin: 4px 10px 2px; }
   .sidenav.rail .sn-sec { margin: 5px 12px 4px; }
 }
+
+/* Nothing inside a page can push the page wider than the space beside the sidebar. */
+html.has-side .shell { grid-template-columns: minmax(0, 1fr); }
