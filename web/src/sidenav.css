@@ -165,3 +165,8 @@ html.glass-lite .sidenav { -webkit-backdrop-filter: none; backdrop-filter: none;
 
 /* Nothing inside a page can push the page wider than the space beside the sidebar. */
 html.has-side .shell { grid-template-columns: minmax(0, 1fr); }
+
+/* With the sidebar, the page starts right beside it instead of floating in the middle of a wide window
+   (the 1520px column used to be centred, so on a big monitor it began halfway across). Capped a little wider
+   so cards don't stretch into thin lines on an ultrawide screen. */
+html.has-side .shell { margin-left: 0; margin-right: auto; max-width: 1640px; }
