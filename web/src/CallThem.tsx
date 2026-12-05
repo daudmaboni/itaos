@@ -47,10 +47,10 @@ export function CallList({ ws, editor, onCount }: { ws: Workspace; editor: boole
   return (
     <section className="card flat">
       <div><h2>{T("Call them", "Wapigie simu")} ({rows?.length ?? 0})</h2>
-        <span className="small muted">{T("Hot customers who showed they want to buy, then went quiet. One call could close it.", "Wateja wa moto walioonyesha wanataka kununua, kisha wakanyamaza. Simu moja inaweza kumaliza.")}</span></div>
+        <span className="small muted">{T("Customers who explained their problem or asked for help, and hot customers who went quiet. One call could close it. Send your ☑️ message after the call and they leave the list.", "Wateja walioelezea changamoto zao au kuomba msaada, na wateja wa moto walionyamaza. Simu moja inaweza kumaliza. Tuma ujumbe wako wenye ☑️ baada ya simu na wanaondoka kwenye orodha.")}</span></div>
       {err && <p className="err">{err}</p>}
       {!rows?.length
-        ? <div className="empty">{T("Nobody to call right now. Hot customers who go quiet show up here by themselves.", "Hakuna wa kumpigia sasa. Wateja wa moto wakinyamaza wanaonekana hapa wenyewe.")}</div>
+        ? <div className="empty">{T("Nobody to call right now. Customers who explain their problem show up here by themselves.", "Hakuna wa kumpigia sasa. Wateja wanaoelezea changamoto zao wanaonekana hapa wenyewe.")}</div>
         : <div className="pgrid">{rows.map((r) => <CallCard key={r.conversation_id} r={r} ws={ws} editor={editor} T={T} onDone={reload} />)}</div>}
     </section>
   );
