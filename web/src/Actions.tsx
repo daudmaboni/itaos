@@ -45,6 +45,8 @@ export default function Actions({ ws }: { ws: Workspace }) {
   useLive(ws.id, () => setTick((t) => t + 1)); // updates by itself (live.ts)
   const [tab, setTab] = useEntryState<"today" | "calls" | "attention" | "promises" | "after_price" | "reorders" | "queue" | "tasks" | "done">("actions.tab", () => (location.hash.startsWith("#attention") || location.hash.includes("tab=attention") ? "attention" : location.hash.includes("tab=queue") ? "queue" : location.hash.includes("tab=calls") ? "calls" : location.hash.includes("tab=reorders") ? "reorders" : location.hash.includes("tab=after_price") ? "after_price" : location.hash.includes("tab=promises") ? "promises" : "today"));
   const [reorderCount, setReorderCount] = useKept<number | null>(K + ":reorders", null);
+  const [lastMsg, setLastMsg] = useEntryState<typeof tab>("actions.msg", () => "promises");
+  useEffect(() => { if (["promises", "after_price", "queue", "reorders"].includes(tab)) setLastMsg(tab); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabWrap = useTabBar<HTMLDivElement>(tab, !loading);
   const { rows: callRows } = useCalls(ws, tick);
   const callCount = callRows?.length ?? 0;
@@ -133,20 +135,28 @@ export default function Actions({ ws }: { ws: Workspace }) {
     if (error) setErr(error.code === "23505" ? T("A task already exists for this chat.", "Tayari kuna kazi ya chat hii.") : errText(error)); else refresh();
   }
 
-  // Most-used tabs first; the task tools after a divider (Actions redesign, 5 Dec 2026).
+  // Four tabs, by what you do (5 Dec 2026): Today, Call, Message (promises, after price, replies, reorders as chips),
+  // Payments. Tasks and Done live under "History" at the bottom. The fine-grained tab is still what's remembered.
   type TabKey = typeof tab;
-  const tabs: ({ k: TabKey; label: string; n?: number | null } | "sep")[] = [
-    { k: "today", label: T("Today", "Leo") },
-    { k: "calls", label: T("Call them", "Wapigie"), n: callCount },
-    { k: "promises", label: T("Promises", "Ahadi"), n: promiseCount },
-    { k: "after_price", label: T("After price", "Baada ya bei"), n: quietCount },
-    { k: "attention", label: T("Payments", "Malipo") },
-    { k: "reorders", label: T("Reorders", "Nunua tena"), n: reorderCount },
-    "sep",
-    { k: "queue", label: T("Queue", "Foleni"), n: queue.length },
-    { k: "tasks", label: T("Tasks", "Kazi"), n: open.length + snoozed.length },
-    { k: "done", label: T("Done", "Zilizokamilika") },
+  const MSG: TabKey[] = ["promises", "after_price", "queue", "reorders"];
+  const group = (t: TabKey) => (MSG.includes(t) ? "message" : t === "tasks" || t === "done" ? "history" : t);
+  const top = group(tab);
+  const msgCounts: Record<string, number> = { promises: promiseCount, after_price: quietCount, queue: queue.length, reorders: reorderCount ?? 0 };
+  const msgTotal = MSG.reduce((n, k) => n + (msgCounts[k] || 0), 0);
+  const openMessage = () => setTab(MSG.includes(lastMsg) ? lastMsg : (MSG.find((k) => msgCounts[k] > 0) ?? "promises"));
+  const tabs: { k: string; label: string; n?: number | null; go: () => void }[] = [
+    { k: "today", label: T("Today", "Leo"), go: () => setTab("today") },
+    { k: "calls", label: T("Call", "Piga simu"), n: callCount, go: () => setTab("calls") },
+    { k: "message", label: T("Message", "Ujumbe"), n: msgTotal, go: openMessage },
+    { k: "attention", label: T("Payments", "Malipo"), go: () => setTab("attention") },
   ];
+  const msgChips: { k: TabKey; label: string }[] = [
+    { k: "promises", label: T("Promises", "Ahadi") },
+    { k: "after_price", label: T("After price", "Baada ya bei") },
+    { k: "queue", label: T("Waiting for reply", "Wanasubiri jibu") },
+    { k: "reorders", label: T("Reorders", "Nunua tena") },
+  ];
+
 
   if (loading) return <div className="skeletons" aria-busy="true"><div className="skeleton" style={{ minHeight: 90 }} /><div className="skeleton" style={{ minHeight: 300 }} /></div>;
 
@@ -159,13 +169,30 @@ export default function Actions({ ws }: { ws: Workspace }) {
         </div>
         <div className="tabbar-wrap" ref={tabWrap}>
           <div className="seg act-tabs tabbar" role="tablist" aria-label={T("Actions", "Vitendo")}>
-            {tabs.map((t) => t === "sep" ? <span key="sep" className="tab-sep" aria-hidden /> : (
-              <button key={t.k} type="button" role="tab" aria-selected={tab === t.k} className={tab === t.k ? "on" : ""} onClick={() => setTab(t.k)}>
+            {tabs.map((t) => (
+              <button key={t.k} type="button" role="tab" aria-selected={top === t.k} className={top === t.k ? "on" : ""} onClick={t.go}>
                 {t.label}{t.n ? <em>{t.n > 99 ? "99+" : t.n}</em> : null}
               </button>))}
           </div>
         </div>
       </div>
+      {top === "message" && (
+        <div className="chips-tabs act-chips" role="tablist" aria-label={T("Who to message", "Wa kumtumia ujumbe")}>
+          {msgChips.map((c) => (
+            <button key={c.k} type="button" role="tab" aria-selected={tab === c.k} className={tab === c.k ? "on" : ""} onClick={() => setTab(c.k)}>
+              {c.label}{msgCounts[c.k] ? <span className="cnt">{msgCounts[c.k] > 99 ? "99+" : msgCounts[c.k]}</span> : null}
+            </button>))}
+        </div>
+      )}
+      {top === "history" && (
+        <div className="act-hist-head">
+          <button type="button" className="linkish small" onClick={() => setTab("today")}>← {T("Back to Today", "Rudi Leo")}</button>
+          <div className="chips-tabs act-chips" role="tablist" aria-label={T("History", "Historia")}>
+            <button type="button" role="tab" aria-selected={tab === "tasks"} className={tab === "tasks" ? "on" : ""} onClick={() => setTab("tasks")}>{T("Open tasks", "Kazi wazi")}{open.length + snoozed.length ? <span className="cnt">{open.length + snoozed.length}</span> : null}</button>
+            <button type="button" role="tab" aria-selected={tab === "done"} className={tab === "done" ? "on" : ""} onClick={() => setTab("done")}>{T("Done", "Zilizokamilika")}</button>
+          </div>
+        </div>
+      )}
       {err && <p className="err">{err}</p>}
       {!editor && <p className="small muted">{T("You have a viewer role: you can see the queue but not change tasks.", "Una nafasi ya kutazama tu: unaweza kuona foleni lakini si kubadilisha kazi.")}</p>}
 
@@ -211,10 +238,13 @@ export default function Actions({ ws }: { ws: Workspace }) {
         </section>
       )}
 
+      {top !== "history" && <button type="button" className="linkish small act-hist-link" onClick={() => setTab(open.length + snoozed.length ? "tasks" : "done")}>
+        {T("History: tasks and done", "Historia: kazi na zilizokamilika")}{open.length + snoozed.length ? ` (${open.length + snoozed.length})` : ""}</button>}
       <details className="act-how">
         <summary className="small muted">{T("How Actions works", "Vitendo vinavyofanya kazi")}</summary>
         <div className="small muted">
           <p>{T("Nothing is sent without you. Ask Kito for a draft, edit it, then copy it to WhatsApp or tap Send from itaOS (an approved WhatsApp template after 24 hours).", "Hakuna kinachotumwa bila wewe. Muombe Kito rasimu, ihariri, kisha inakili WhatsApp au bonyeza Tuma kutoka itaOS (kiolezo kilichoidhinishwa na WhatsApp baada ya saa 24).")}</p>
+          <p>{T("Four tabs: Today (everyone, most urgent first), Call (people to phone), Message (promises due, quiet after the price, waiting for your reply, due to buy again) and Payments. Old tasks are under History.", "Vichupo vinne: Leo (wote, wa haraka kwanza), Piga simu (wa kuwapigia), Tuma ujumbe (ahadi zilizofika, kimya baada ya bei, wanasubiri jibu, wanaofaa kununua tena) na Malipo. Kazi za zamani ziko kwenye Historia.")}</p>
           <p>{T("Today lists everyone worth contacting now, each customer once: payments to check, customers waiting for a reply, promises that are due, chats that went quiet after the price, and past buyers due to buy again.", "Leo inaorodhesha kila anayefaa kuwasiliana naye sasa, kila mteja mara moja: malipo ya kukagua, wanaosubiri jibu, ahadi zilizofika, waliokaa kimya baada ya bei, na wanunuzi wa zamani wanaofaa kununua tena.")}</p>
           <p>{T(`A warm chat counts as due for a follow-up after ${ws.follow_up_hours} hours without a message from you.`, `Chat yenye nia inahitaji ufuatiliaji baada ya saa ${ws.follow_up_hours} bila ujumbe wako.`)} <a href="#settings/rules">{T("Change", "Badilisha")}</a></p>
         </div>

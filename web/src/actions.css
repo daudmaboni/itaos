@@ -94,3 +94,23 @@
 }
 .call-card .call-why li.more.phone-only { display: none; }
 @media (max-width: 560px) { .call-card .call-why li.more.wide-only { display: none; } .call-card .call-why li.more.phone-only { display: inline-block; } }
+
+/* ---------- 3. Four tabs (5 Dec 2026): chips under "Message" and "History" ---------- */
+.chips-tabs.act-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; margin-top: -4px; -webkit-overflow-scrolling: touch; }
+.chips-tabs.act-chips::-webkit-scrollbar { display: none; }
+.chips-tabs.act-chips button { flex: none; white-space: nowrap; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; background-image: none; box-shadow: none; color: var(--muted); font: 600 13.5px var(--font); }
+.chips-tabs.act-chips button:hover:not(.on) { color: var(--ink); border-color: var(--line-2); }
+.chips-tabs.act-chips button.on { background: var(--good-soft); background-image: none; border-color: color-mix(in srgb, var(--good) 45%, transparent); color: var(--good); box-shadow: none; }
+.chips-tabs.act-chips .cnt { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.chips-tabs.act-chips button.on .cnt { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.act-hist-head { display: grid; gap: 10px; justify-items: start; }
+.act-hist-link { justify-self: start; color: var(--muted); }
+.act-hist-link:hover { color: var(--ink); }
+/* phones: the four tabs share the width evenly, so nothing is cut off */
+@media (max-width: 600px) {
+  .seg.act-tabs.tabbar { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 4px; overflow: visible; }
+  .seg.act-tabs.tabbar button { justify-content: center; gap: 4px; padding: 0 2px; font-size: 13.5px; min-width: 0; }
+  .seg.act-tabs.tabbar button em { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; }
+  .seg.act-tabs.tabbar button::after { left: 4px; right: 4px; }
+}
+@media (max-width: 360px) { .seg.act-tabs.tabbar button { font-size: 12.5px; } .seg.act-tabs.tabbar button em { display: none; } }
