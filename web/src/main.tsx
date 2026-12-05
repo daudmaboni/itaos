@@ -27,6 +27,7 @@ import { startBackStack } from "./backStack";
 import { startPageMemory } from "./pageMemory";
 import { startGlassCards } from "./glassCards";
 import { startPageScrollbar } from "./pageScrollbar";
+import { startAutoGrow } from "./autoGrow";
 import { hasSavedSignIn } from "./authStore";
 
 startBackStack(); // first, so every other listener sees numbered history entries
@@ -37,6 +38,7 @@ startNoZoom();
 startChatReturn();
 startGlassCards();
 startPageScrollbar();
+startAutoGrow();
 
 // "/" is the public homepage; the app lives at "/app".
 // "/r/<code>" is the public page a printed receipt's QR opens.

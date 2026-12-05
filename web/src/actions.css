@@ -114,3 +114,11 @@
   .seg.act-tabs.tabbar button::after { left: 4px; right: 4px; }
 }
 @media (max-width: 360px) { .seg.act-tabs.tabbar button { font-size: 12.5px; } .seg.act-tabs.tabbar button em { display: none; } }
+
+/* ---------- 4. Text boxes (5 Dec 2026) ----------
+   No corner drag handle anywhere: a box grows by itself with what you type (autoGrow.ts, or the browser's own
+   field-sizing where it has it), up to 40% of the screen, then scrolls inside. */
+textarea { resize: none; }
+@supports (field-sizing: content) {
+  textarea:not(.no-grow) { field-sizing: content; max-height: 40vh; overflow-y: auto; }
+}
