@@ -122,3 +122,12 @@ textarea { resize: none; }
 @supports (field-sizing: content) {
   textarea:not(.no-grow) { field-sizing: content; max-height: 40vh; overflow-y: auto; }
 }
+
+/* ---------- 5. Chat pop-up (5 Dec 2026) ----------
+   "Open chat" from Call / Message / Promises opens the chat on top of the page. Its box also has the "inbox frame"
+   classes, so on computers it picked up the Chats page's two columns (340 px list + chat): with no list inside,
+   the whole chat was squeezed into the 340 px column and the rest of the screen stayed empty. One column here. */
+.chat-ovl-box.inbox.frame, .chat-ovl-box.inbox.frame.has-pane, .chat-ovl-box.inbox.frame.no-pane { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .chat-ovl-box.inbox.frame { height: min(900px, calc(100dvh - 48px)); min-height: 0; }
+}
