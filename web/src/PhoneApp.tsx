@@ -1,7 +1,8 @@
 // Settings → Phone app: put itaOS on the home screen and turn on notifications for new WhatsApp messages.
 import { useEffect, useState } from "react";
 import type { Workspace } from "./lib";
-import { islandOn, setIslandOn, islandPreview } from "./Island";
+import { islandMode, setIslandMode, islandPreview } from "./Island";
+import type { IslandMode } from "./islandRules";
 import { canPromptInstall, isInstalled, isIOS, onPwaChange, promptInstall, pushState, turnOnPush, turnOffPush, sendTestPush, type PushState } from "./pwa";
 
 type Tr = (en: string, sw: string) => string;
@@ -106,17 +107,22 @@ function Notifications({ ws, T }: { ws: Workspace; T: Tr }) {
 }
 
 function InAppPopup({ ws, T }: { ws: Workspace; T: Tr }) {
-  const [on, setOn] = useState(islandOn());
-  const flip = () => { setIslandOn(!on); setOn(!on); };
+  const [mode, setMode] = useState<IslandMode>(islandMode());
+  const pick = (m: IslandMode) => { setIslandMode(m); setMode(m); };
+  const opts: [IslandMode, string, string][] = [
+    ["important", T("Important only", "Muhimu tu"), T("A payment, someone who explained their problem, or a customer waiting 10+ minutes for your reply.", "Malipo, aliyeelezea changamoto yake, au mteja anayesubiri jibu dakika 10+.")],
+    ["all", T("Every message", "Kila ujumbe"), T("Every new customer message pops up.", "Kila ujumbe mpya wa mteja unajitokeza.")],
+    ["off", T("Off", "Zima"), T("No pop-ups. New messages still show on the Chats badge.", "Hakuna arifa. Ujumbe mpya bado unaonekana kwenye namba ya Chats.")],
+  ];
   return (
     <section className="card">
       <div><h2>{T("Pop-up inside the app", "Arifa ndani ya app")}</h2>
-        <span className="small muted">{T("While itaOS is open, a black pop-up drops from the top when a customer writes. Tap it to open the chat. Swipe up or tap × to close it.", "itaOS ikiwa wazi, kidirisha cheusi kinashuka juu mteja akiandika. Kibonyeze kufungua chat. Telezesha juu au bonyeza × kukifunga.")}</span></div>
-      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <span className="small">{on ? "✅ " + T("On for this device", "Imewashwa kwa kifaa hiki") : T("Off for this device", "Imezimwa kwa kifaa hiki")}</span>
-        <button type="button" className="small" onClick={() => islandPreview(ws.language === "sw")}>{T("Show me", "Nionyeshe")}</button>
-        <button type="button" className="small" onClick={flip}>{on ? T("Turn off", "Zima") : T("Turn on", "Washa")}</button>
+        <span className="small muted">{T("While itaOS is open. It waits while you are typing or reading a chat, and several at once come as one. Saved on this device.", "itaOS ikiwa wazi. Inasubiri ukiwa unaandika au unasoma chat, na nyingi kwa wakati mmoja zinakuja kama moja. Inahifadhiwa kwenye kifaa hiki.")}</span></div>
+      <div className="chips-tabs act-chips" role="radiogroup" aria-label={T("When to pop up", "Lini ijitokeze")}>
+        {opts.map(([m, label]) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? "on" : ""} onClick={() => pick(m)}>{label}</button>)}
       </div>
+      <span className="small muted">{opts.find((o) => o[0] === mode)?.[2]}</span>
+      {mode !== "off" && <div><button type="button" className="small" onClick={() => islandPreview(ws.language === "sw")}>{T("Show me", "Nionyeshe")}</button></div>}
     </section>
   );
 }
