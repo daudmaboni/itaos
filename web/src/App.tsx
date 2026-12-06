@@ -167,6 +167,21 @@ export default function App() {
   // (23 Nov 2026) The top bar used to slide away on scroll down; on phones it fought pull-to-refresh and carried
   // the open profile menu off screen with it, so it stays put again.
   const topRef = useRef<HTMLElement>(null);
+  // With the sidebar, the profile/business chip floats top right and the page title sits on the same line
+  // (6 Dec 2026). The page needs the chip's size to leave room for it and to line the title up with it.
+  useEffect(() => {
+    const top = topRef.current, act = top?.querySelector<HTMLElement>(".actions"), shell = top?.parentElement;
+    if (!act || !shell || typeof ResizeObserver === "undefined") return;
+    const put = () => {
+      const r = act.getBoundingClientRect();
+      shell.style.setProperty("--tb-w", Math.round(r.width) + "px");
+      shell.style.setProperty("--tb-h", Math.round(r.height) + "px");
+      shell.style.setProperty("--tb-top", getComputedStyle(shell).paddingTop);
+    };
+    const ro = new ResizeObserver(put);
+    ro.observe(act); put();
+    return () => ro.disconnect();
+  }, []);
 
   // Chats: start syncing the moment the business is open (26 Nov 2026), not when Chats is tapped. One live
   // connection for the whole app refreshes the chats list, lets Kito read new messages, and catches up on open.
