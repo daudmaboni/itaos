@@ -169,9 +169,13 @@ export default function App() {
   const topRef = useRef<HTMLElement>(null);
   // With the sidebar, the profile/business chip floats top right and the page title sits on the same line
   // (6 Dec 2026). The page needs the chip's size to leave room for it and to line the title up with it.
+  // Runs after every render until the top bar exists (it isn't there while the app is still loading), then
+  // watches that element; a new top bar element is picked up the same way.
+  const tbWatch = useRef<{ el: Element; ro: ResizeObserver } | null>(null);
   useEffect(() => {
     const top = topRef.current, act = top?.querySelector<HTMLElement>(".actions"), shell = top?.parentElement;
-    if (!act || !shell || typeof ResizeObserver === "undefined") return;
+    if (!act || !shell || typeof ResizeObserver === "undefined" || tbWatch.current?.el === act) return;
+    tbWatch.current?.ro.disconnect();
     const put = () => {
       const r = act.getBoundingClientRect();
       shell.style.setProperty("--tb-w", Math.round(r.width) + "px");
@@ -180,8 +184,9 @@ export default function App() {
     };
     const ro = new ResizeObserver(put);
     ro.observe(act); put();
-    return () => ro.disconnect();
-  }, []);
+    tbWatch.current = { el: act, ro };
+  });
+  useEffect(() => () => tbWatch.current?.ro.disconnect(), []);
 
   // Chats: start syncing the moment the business is open (26 Nov 2026), not when Chats is tapped. One live
   // connection for the whole app refreshes the chats list, lets Kito read new messages, and catches up on open.
