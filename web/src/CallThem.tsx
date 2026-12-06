@@ -38,6 +38,40 @@ export function CallTag({ c, T }: { c: CallRow; T: TFn }) {
   return <span className="cc-call" title={c.quote ? `${tip}\n“${c.quote}”` : tip}>📞 {c.state === "callback" ? T("Call back", "Mpigie tena") : T("Call", "Mpigie")}</span>;
 }
 
+/** A chat the owner already phoned (called_chats, migration 0096): a tapped call result where they talked,
+ *  or a business message with one of the business's "called" words (☑️ ✔️). */
+export type CalledRow = { conversation_id: string; called_at: string; how: string };
+
+/** Chats already called, by chat id; reloads by itself when chats or calls change. */
+export function useCalled(ws: Workspace): Map<string, CalledRow> {
+  const [rows, setRows] = useKept<CalledRow[]>("called:" + ws.id, []);
+  const [tick, setTick] = useState(0);
+  useLive(ws.id, () => setTick((t) => t + 1));
+  useEffect(() => {
+    let live = true;
+    // An older database without 0096: no marks, no error.
+    supabase.rpc("called_chats", { p_ws: ws.id }).then(({ data, error }) => { if (live && !error) setRows((data as CalledRow[]) ?? []); });
+    return () => { live = false; };
+  }, [ws.id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  return new Map(rows.map((r) => [r.conversation_id, r]));
+}
+
+const CALLED_HOW: Record<string, [string, string]> = {
+  message: ["you sent your ☑️ message", "ulituma ujumbe wako wenye ☑️"],
+  talked: ["you talked", "mliongea"],
+  callback: ["you talked and booked a callback", "mliongea, ukapanga kumpigia tena"],
+  sold: ["they bought", "alinunua"],
+  not_interested: ["not interested", "hana hamu"],
+};
+
+/** The "Called ☑️" mark: this customer has already had a call. Hidden while they're due another (📞 Call shows). */
+export function CalledTag({ c, T }: { c: CalledRow; T: TFn }) {
+  const how = CALLED_HOW[c.how];
+  const day = new Date(c.called_at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const tip = T(`Already called on ${day}`, `Alipigiwa ${day}`) + (how ? ` · ${T(...how)}` : "");
+  return <span className="cc-called" title={tip}>{T("Called", "Amepigiwa")} ☑️</span>;
+}
+
 /** Actions → Call them. */
 export function CallList({ ws, editor, onCount }: { ws: Workspace; editor: boolean; onCount?: (n: number) => void }) {
   const T: TFn = (en, sw) => (ws.language === "sw" ? sw : en);

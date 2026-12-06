@@ -1,5 +1,5 @@
 // The open chat on the Chats page: messages, reply box, payment confirmation and photos (moved out of Chats.tsx, unchanged).
-import { useCalls, CallTag } from "./CallThem";
+import { useCalls, CallTag, useCalled, CalledTag } from "./CallThem";
 import { errText } from "./errText";
 import { useBackLayer } from "./backStack";
 import { select } from "./motion";
@@ -76,6 +76,7 @@ export function ChatPane({ r, ws, T, adName, phone, task, onChange, onClose, sta
   const lang = ws.language;
   // "Who to call" (0091): the Call label next to the name, same list as Today → Call them.
   const callRow = useCalls(ws).rows?.find((c) => c.conversation_id === r.id);
+  const calledRow = useCalled(ws).get(r.id);   // already phoned (0096)
   // While a chat is open the phone's status bar takes the chat header's colour (pwa.ts), like WhatsApp.
   useEffect(() => {
     const d = document.documentElement.dataset;
@@ -276,7 +277,7 @@ export function ChatPane({ r, ws, T, adName, phone, task, onChange, onClose, sta
         <div className="cc-avatar" aria-hidden>{name.slice(0, 1).toUpperCase()}</div>
         <div className="wa-head-main">
           <span className="wa-head-kicker">{T("Chat with", "Chat na")}</span>
-          <b>{name}{callRow && <> <CallTag c={callRow} T={T} /></>}</b>
+          <b>{name}{callRow ? <> <CallTag c={callRow} T={T} /></> : calledRow && <> <CalledTag c={calledRow} T={T} /></>}</b>
           <span className="small muted">{phone && <span className="wa-head-phone">{prettyPhone(phone)}</span>}{phone && r.last_message_at && <span className="wa-head-ago"> · </span>}{r.last_message_at && <span className="wa-head-ago">{T(`last message ${agoT(r.last_message_at, T)}`, `ujumbe wa mwisho ${agoT(r.last_message_at, T)}`)}</span>}</span>
         </div>
         <div className="wa-head-act">
