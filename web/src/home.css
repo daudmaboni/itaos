@@ -381,3 +381,9 @@ html.hp-page body { background: #fff; }
 .hp-menu nav a.on { color: #fff; }
 .hp-menu nav a.on::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--mint); margin-right: 14px; vertical-align: middle; box-shadow: 0 0 0 4px #5ef0ae33; }
 @media (prefers-reduced-motion: reduce) { .hp-nav-lens, .hp-bar-in { transition: none; } }
+
+/* Mobile menu: every item stays on one line, right-aligned. Swahili labels are longer
+   ("Inavyofanya kazi", "Jiunge na majaribio"), so they get a smaller size that still fits a 360px phone. */
+.hp-menu nav a { white-space: nowrap; max-width: 100%; box-sizing: border-box; }
+html[lang="sw"] .hp-menu nav a { font-size: clamp(24px, 7.4vw, 34px); }
+html[lang="sw"] .hp-menu nav { gap: 10px; }
